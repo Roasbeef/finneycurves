@@ -1,7 +1,7 @@
 ---
 title: secp384k1 (main curve)
 type: curve
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [cmd/k384/main.go, docs/raw/data]
 ---
 
@@ -59,14 +59,14 @@ four limbs for that reason.
 
 | Property | Value | How it's known |
 |---|---|---|
-| p, n prime | yes | Baillie-PSW plus 64 Miller-Rabin rounds |
-| Group order | n, cofactor 1 | [CM orders](../concepts/cm-order-computation.md) plus a point of order n |
+| p, n prime | yes | proven in Lean ([Lean proofs](../verification/lean-proofs.md)), and by PARI/GP's `isprime` |
+| Group order | n, cofactor 1 | proven in Lean. Also [CM orders](../concepts/cm-order-computation.md) plus a point of order n, and a Hasse-interval check in `verify.gp` |
 | p mod 4, p mod 3 | 3, 1 | arithmetic |
-| Twist order | 3 × P383 | `k384 verify` |
+| Twist order | 3 × P383 | `k384 verify` and `verify.gp`. Lean proves the order is `3·m` but not that `m` is prime |
 | Embedding degree | above 100,000 | `k384 verify` |
-| GLV split halves | below 2¹⁹² | proven in Lean for exact rounding ([Lean proofs](../verification/lean-proofs.md)) |
+| GLV split halves | below 2¹⁹² | proven in Lean, for exact rounding and for the reciprocal rounding the Go code uses |
 | 2-cycle partner | `y² = x³ + 5` over F_n | `k384 params` ([2-cycles](../concepts/two-cycle.md)) |
 
-Neither prime has a machine-checked primality certificate yet, and the group
-order isn't proven in Lean. Both are on the
-[open questions](../open-questions.md) list.
+The exact embedding degree is still unknown, because it needs the
+factorization of `n − 1`, which PARI/GP didn't find in 25 minutes. See
+[open questions](../open-questions.md).

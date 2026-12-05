@@ -70,3 +70,59 @@ Checked that every relative link resolves, every wiki page is in the index
 and has an inbound link, and that row counts and constants quoted in the
 pages match `docs/raw/data` and `k384 params`. Re-ran `go test ./...` and
 `k384 verify`.
+
+## [2026-12-06] change | PARI/GP run, verify.gp extended
+
+Installed PARI/GP 2.19.1 and ran `verify.gp`, extended to all four curves.
+Found that PARI counts points on `j = 0` curves with the CM formula, so the
+script was never an independent SEA count as the original write-up said.
+Added a check that uses only Hasse's bound and random points.
+Pages: verification/status, concepts/cm-order-computation,
+sources/original-writeup, curves/secp384k1.
+
+## [2026-12-06] change | Lean: main curve group order and the reciprocal split
+
+Proved in Lean that the main curve has exactly `n` points, with `p` and `n`
+prime and no hypotheses, by counting the curve and its twist together and
+certifying `n` through the cycle partner. Proved the split bound for the
+reciprocal rounding the Go code uses. Build and audit re-run and clean.
+Pages: verification/lean-proofs, verification/status, curves/secp384k1,
+concepts/glv-endomorphism.
+
+## [2026-12-06] change | Faster field arithmetic, safegcd, Schnorr, constant-time signing
+
+Rewrote the 768-bit product, squaring and reduction as two carry chains per
+row, which nearly halved field multiplication. Added safegcd inversion in
+constant-time and variable-time forms, a BIP340-shaped Schnorr scheme, and a
+signing path with complete addition formulas and masked lookups. Tried Go's
+experimental `simd` package: a loss for field multiplication, a win for the
+table lookup. Benchmarks re-run.
+Pages: implementation/field-arithmetic, implementation/inversion,
+implementation/constant-time, implementation/schnorr, implementation/simd,
+implementation/point-multiplication, implementation/scalar-arithmetic,
+implementation/benchmarks, concepts/libsecp256k1-techniques, overview.
+
+## [2026-12-06] ingest | Second implementation review
+
+One adversarial pass over the Go changes since the first review. No
+arithmetic bug. One finding acted on: a zero-value `PublicKey` accepted
+every signature. Also stale operation counts in comments and two test
+gaps, all fixed. The reviewer found no secret-dependent branch in the arm64
+assembly of the signing path.
+Pages: sources/second-review, verification/status, open-questions,
+implementation/constant-time, implementation/schnorr.
+
+## [2026-12-06] query | Which open questions are now closed?
+
+Rewrote the open-questions page: eight items moved to a "settled" table
+with pointers to where each answer lives, and the remaining gaps restated
+(limb code not formally tied to the proofs, constant-time claim unmeasured,
+exact embedding degree, blinding, the half-delta safegcd bound, batch
+verification).
+Pages: open-questions.
+
+## [2026-12-06] lint | After the second round of changes
+
+Checked links, index coverage and inbound links for all 27 wiki pages.
+Re-ran `go test ./...` in both builds, `k384 verify`, `gp -fq verify.gp`,
+and the Lean build and audit.

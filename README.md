@@ -9,8 +9,9 @@ SEC 2 never defined a `secp384k1`. At this width it only specifies secp384r1
 Koblitz-style curve would be, checks the parameters in independent ways, and
 ships a limb-based Go implementation with benchmarks. The name is a working
 name, and the curve has had no outside review. Like every elliptic curve, it
-falls to Shor's algorithm. The Go code is **not constant time**, so don't use
-it for real keys.
+falls to Shor's algorithm. The signing path is written to be constant time,
+but nobody has measured it, and the Schnorr scheme here is not a standard.
+Don't use it for real keys.
 
 ## The curve
 
@@ -38,14 +39,14 @@ covers the three other candidates we looked at:
 | Field prime p | 2³⁸⁴ − 225,114,369 | 2³⁸⁴ − 464,289 | 2³⁸⁴ − 3,474,933 | 2³⁸⁴ − 2¹⁹² − 7,036,553 |
 | b | 7 | 7 | 11 | 7 |
 | Quadratic twist order | 3 × P383 | 9 × P381 | 3 × P383 | 160,329 × P367 |
-| Group order proven in Lean | no | no | no | yes |
+| Group order proven in Lean | yes | no | no | yes |
 | GLV split bound proven in Lean | yes | yes | yes | no |
 
 ## Does it keep GLV and the libsecp256k1 tricks?
 
 Yes. `p ≡ 1 (mod 3)`, so `(x, y) → (βx, y)` is multiplication by `λ`, and
-every scalar splits into two halves below 2¹⁹² (proven in Lean for all
-integers `k`). `p ≡ 3 (mod 4)` makes a square root one exponentiation. The
+every scalar splits into two halves below 2¹⁹² (proven in Lean, including
+for the reciprocal rounding the Go code uses). `p ≡ 3 (mod 4)` makes a square root one exponentiation. The
 fold constant has 28 bits, so reduction modulo `p` is a one-word multiply.
 `a = 0` gives the 2M + 5S doubling. Mixed addition, wNAF, Strauss
 interleaving, the shared-z table and precomputed generator tables don't depend
@@ -56,12 +57,15 @@ goes through each one, what it needs, and whether this repo implements it.
 ## Layout
 
   * The root package is the optimized implementation: six saturated 64-bit
-    limbs, Jacobian coordinates, GLV, and Strauss multiplication.
+    limbs, Jacobian coordinates, GLV, Strauss multiplication, safegcd
+    inversion, and BIP340-style Schnorr signatures.
   * `curvesearch/` and `cmd/k384` are the `math/big` research tools: the prime
     search, parameter derivation, a verifier for every published constant,
     and a generator for the Lean GLV proofs.
-  * `lean/` holds Lean 4 proofs: a full group-order proof for one candidate,
-    and field-reduction + GLV proofs for the other three.
+  * `lean/` holds Lean 4 proofs: that the main curve has exactly `n` points
+    with `p` and `n` prime, that the GLV split the Go code computes stays
+    below 2¹⁹², a full group-order proof for the first candidate, and
+    field-reduction + GLV proofs for the other two.
   * `docs/` is the knowledge base. Start with the
     [overview](docs/wiki/overview.md). [docs/index.md](docs/index.md) lists every
     page, `docs/wiki/` holds the pages, `docs/raw/` holds the sources they
@@ -71,19 +75,22 @@ goes through each one, what it needs, and whether this repo implements it.
 
 ## Speed
 
-On an Apple M4 Max, pure Go, fastest of 15 runs on a loaded machine:
+On an Apple M4 Max, pure Go, fastest of 15 runs with other jobs running:
 
 | Operation | Time |
 |---|---:|
-| Field multiplication | 27.1 ns |
-| `ScalarBaseMult`, k·G | 30.8 µs |
-| `ScalarMult`, k·P with GLV | 67.9 µs |
-| k·P, same code without GLV | 108.7 µs |
-| `DoubleScalarMult`, a·P + b·G | 79.1 µs |
-| NIST P-384 k·P, Go standard library (constant time) | 236.9 µs |
+| Field multiplication | 15.4 ns |
+| `ScalarMult`, k·P with GLV | 38.8 µs |
+| k·P, same code without GLV | 60.5 µs |
+| `DoubleScalarMult`, a·P + b·G | 46.5 µs |
+| Schnorr verify | 48.6 µs |
+| Schnorr sign | 28.8 µs (24.3 µs with `GOEXPERIMENT=simd`) |
+| NIST P-384 k·P, Go standard library (constant time) | 226.4 µs |
 
 The full table and the caveats are on the
-[benchmarks page](docs/wiki/implementation/benchmarks.md).
+[benchmarks page](docs/wiki/implementation/benchmarks.md). Go's experimental
+`simd` package helps the constant-time table lookup and loses badly on field
+multiplication ([SIMD](docs/wiki/implementation/simd.md)).
 
 ## Reproducing
 
@@ -103,15 +110,18 @@ go test -run xxx -bench . .
 
 # Lean proofs. The first command fetches prebuilt mathlib files.
 cd lean
-lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith
+lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic Mathlib.NumberTheory.LegendreSymbol.ZModChar
 lake build
 lake env lean Audit.lean
+cd ..
+
+# PARI/GP cross-check of every curve's primes, orders and GLV constants.
+gp -fq verify.gp
 ```
 
 [Verification status](docs/wiki/verification/status.md) says which claim is
-checked by which tool and what was actually run. `verify.gp`, the independent
-PARI/GP point count, has not been run for this repo. What else is missing is
-on the [open questions](docs/wiki/open-questions.md) page.
+checked by which tool and what was actually run. What's missing is on the
+[open questions](docs/wiki/open-questions.md) page.
 
 ## Sources
 

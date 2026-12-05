@@ -1,7 +1,7 @@
 ---
 title: Scalar arithmetic
 type: implementation
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [scalar.go, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md]
 ---
 
@@ -44,11 +44,10 @@ rounds were enough.
 
 ## Other operations
 
-`Inverse` raises to `n − 2` with a fixed 4-bit window. The exponent is
-public, so branching on its digits leaks nothing about the input. It costs
-about 38 µs, which is slow. Only an ECDSA-style verifier would need it per
-signature, and safegcd is the fix
-([open questions](../open-questions.md)).
+`Inverse` and `InverseVar` are [safegcd](inversion.md), constant-time and
+variable-time. Before that, inversion raised to `n − 2` with a fixed 4-bit
+window and was more than ten times slower. That version is kept as
+`inverseFermat` for the tests.
 
 `IsHigh` compares against `(n − 1)/2`. The GLV split uses it to turn each
 half into a magnitude and a sign
@@ -64,5 +63,7 @@ round can see.
 
 The [independent review](../sources/implementation-review.md) checked the
 three-round version for the earlier prime. The four-round version was written
-afterwards and has not had a second reviewer. Its bounds are in the comments
-of `reduceWide` and the table above.
+afterwards. The [second review](../sources/second-review.md) ran 2 million
+structured products through it against `math/big`, unreduced operands
+included, without re-deriving its bounds, which are in the comments of
+`reduceWide` and the table above.

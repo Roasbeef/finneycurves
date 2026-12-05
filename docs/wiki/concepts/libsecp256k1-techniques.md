@@ -1,7 +1,7 @@
 ---
 title: Which libsecp256k1 techniques carry over
 type: concept
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [field.go, scalar.go, group.go, ecmult.go, docs/raw/2026-12-04-k384-writeup.md]
 ---
 
@@ -19,16 +19,16 @@ them.
 |---|---|---|---|
 | GLV endomorphism split | `p ≡ 1 (mod 3)`, prime order | yes, halves below 2¹⁹² | implemented, split bound proven in Lean |
 | One-word field reduction | `p = 2ᵏ − c` with `c` below one word | yes, `c` has 28 bits | implemented |
-| `a = 0` doubling | curve coefficient `a = 0` | yes | implemented, 2M + 5S |
-| Jacobian mixed addition | nothing special | yes | implemented, 7M + 4S |
+| `a = 0` doubling | curve coefficient `a = 0` | yes | implemented, 3M + 4S |
+| Jacobian mixed addition | nothing special | yes | implemented, 8M + 3S |
 | Effective-affine table (shared z) | `a = 0`, so formulas ignore `b` | yes | implemented |
 | wNAF + Strauss interleaving | odd prime order | yes | implemented, four streams |
 | Precomputed generator tables | a fixed `G` | yes | implemented, width 13 plus a 4-bit fixed-base table |
 | Square root by one exponentiation | `p ≡ 3 (mod 4)` | yes | implemented, exponent `(p + 1)/4` |
-| X-only keys, BIP340-style lift | cheap square root, cofactor 1 | yes | `LiftX` exists, no signature scheme yet |
+| X-only keys, BIP340-style Schnorr | cheap square root, cofactor 1 | yes | implemented ([Schnorr](../implementation/schnorr.md)) |
 | Scalar reduction by the complement of `n` | `2ᵏ − n` about half width | yes, 193 bits | implemented, four-limb constant |
-| safegcd modular inverse | nothing special | applies | not implemented, inversion is Fermat |
-| Constant-time comb with blinding | a fixed `G` | applies | not implemented |
+| safegcd modular inverse | nothing special | applies | implemented, constant-time and variable-time ([inversion](../implementation/inversion.md)) |
+| Constant-time fixed-base multiplication | a fixed `G` | applies | implemented with complete formulas and a masked 4-bit table, no comb and no blinding ([constant time](../implementation/constant-time.md)) |
 | Pippenger multi-scalar multiplication | nothing special | applies | not implemented |
 | Batch verification | Schnorr-style equation | applies | not implemented |
 | 2-cycle partner curve | prime `p` and `n` | yes, `y² = x³ + 5` over F_n | found, not implemented |
@@ -57,9 +57,9 @@ the shift is 576 bits and the multipliers take seven limbs. See
 ## What hasn't been re-derived
 
 The overflow bounds for a lazy 7×56 or 8×48 limb schedule, if someone wants
-one for a C port. The constant-time signing path, including the comb
-recoding and blinding offsets. The safegcd iteration counts for 384-bit
-inputs. Window sizes tuned for cache behavior at 48-byte coordinates. These
+one for a C port. A signed-digit comb and blinding for the signing path.
+The safegcd iteration count for the half-delta variant at 384 bits (the
+code uses the original variant, whose bound is a theorem). Window sizes tuned for cache behavior at 48-byte coordinates. These
 are all on the [open questions](../open-questions.md) list.
 
 ## The same question for the other candidates

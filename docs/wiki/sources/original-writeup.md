@@ -1,7 +1,7 @@
 ---
 title: "Source: the original k384 write-up"
 type: source
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [docs/raw/2026-12-04-k384-writeup.md, docs/raw/2026-12-04-k384-lean-readme.md]
 ---
 
@@ -35,7 +35,8 @@ by a counting argument that needs `n > p`) and how its prime was selected.
 | `c = 170,937` and `308,133` fail only the twist test | confirmed |
 | GLV basis and 2¹⁹² bound | confirmed, and proven in Lean |
 | Lean project builds, audit is clean | confirmed on 2026-12-05 |
-| `verify.gp` passes | not re-run here, PARI/GP wasn't installed |
+| `verify.gp` passes | confirmed on 2026-12-06, after extending it to all four curves |
+| `verify.gp` is an independent SEA point count | not so. PARI uses the CM formula for `j = 0` curves. The script now also checks the order with Hasse's bound and random points ([verification status](../verification/status.md)) |
 | "Both custom curves admit GLV" | true, and true of every candidate ([GLV](../concepts/glv-endomorphism.md)) |
 
 ## What the project changed

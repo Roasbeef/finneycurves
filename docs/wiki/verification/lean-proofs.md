@@ -1,14 +1,16 @@
 ---
 title: Lean proofs
 type: verification
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [lean/K384.lean, lean/Audit.lean, lean/K384/Primes.lean, lean/K384/Multiple.lean, lean/K384/Group.lean, lean/K384/Preferred.lean, lean/K384/TwistOptimalB7.lean, lean/K384/TwistOptimal.lean, docs/raw/2026-12-04-k384-lean-readme.md, cmd/k384/lean.go]
 ---
 
 # Lean proofs
 
 The `lean/` directory is a Lean 4 project pinned to Lean 4.26.0 and mathlib
-v4.26.0. It has two kinds of proof.
+v4.26.0. It has three groups of proofs: a group-order proof for the
+Lean-certified curve, GLV proofs for the other three curves, and a
+group-order proof and a proof about the Go split for the main curve.
 
 ## The full proof, for one curve
 
@@ -86,20 +88,84 @@ the evidence that the template is faithful.
 
 ```sh
 cd lean
-lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith
+lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic Mathlib.NumberTheory.LegendreSymbol.ZModChar
 lake build
 lake env lean Audit.lean
 ```
 
-The audit lists the axioms each theorem depends on. On 2026-12-05 all 24
-lines showed only `propext`, `Classical.choice` and `Quot.sound`, or no
-axioms at all.
+The audit lists the axioms each theorem depends on. On 2026-12-06 all 42
+lines showed only `propext`, `Classical.choice` and `Quot.sound`, or fewer.
+No file contains `sorry`, `native_decide` or an `axiom` declaration.
 
-## What a full proof for the main curve would take
+## The main curve: group order
 
-Two things, both on the [open questions](../open-questions.md) list.
-Primality certificates need the factorizations of `p − 1` and `n − 1`. And
-the group order needs an argument that works when `n < p`. One candidate:
-the curve and its quadratic twist together have exactly `2p + 2` points,
-which is elementary, and a point of order `n` on the curve plus a point of
-large prime order on the twist then pin both orders down without Hasse.
+`K384/Main.lean` proves, with no hypotheses in the statements:
+
+| Theorem | Statement |
+|---|---|
+| `p_prime`, `n_prime` | `p` and `n` are prime |
+| `generator_order` | `G = (1, Gy)` has order `n` |
+| `group_order` | the curve has exactly `n` points |
+| `cofactor_one` | the cofactor is 1 |
+| `twist_group_order` | `y² = x³ − 7` has exactly `3·m` points, with `m = (2p + 2 − n)/3` |
+
+The proof for the [Lean-certified curve](../curves/lean-certified.md) needs
+`n > p`, which fails here. This one goes a different way, and never uses
+Hasse's theorem.
+
+**Counting the curve and its twist together.** `Count.lean` writes the point
+count as a sum of quadratic characters. For `p ≡ 3 (mod 4)`, `−1` is a
+non-residue, so `y² = x³ − 7` is the quadratic twist, and each `x` gives two
+points in total across the two curves. With the two points at infinity that
+is `2p + 2`. The same sum bounds a single curve by `2p + 1`.
+
+**Scalar multiplications as checked chains.** `Chain.lean` defines addition
+chains whose steps are integer congruences modulo `N`, each carrying its
+slope and the inverse of the slope's denominator. `Reach.sound` interprets
+a chain in mathlib's point group for every prime dividing `N`. Three
+generated chains show that `n` kills `G`, that `m` kills a point on the
+twist, and that `p` kills a point of `y² = x³ + 5` modulo `n`.
+
+**`n` is prime, without factoring `n − 1`.** A Lucas-Pratt certificate
+needs the factorization of `n − 1`, and PARI/GP didn't find it in 15
+minutes. `EllipticPrime.lean` proves a Goldwasser-Kilian criterion instead:
+if a curve modulo `N` has a point killed by a prime `q > 2√N + 1`, then `N`
+is prime, because over the smallest prime factor of a composite `N` the
+curve would have too few points to hold a point of order `q`. The curve
+used is the [2-cycle partner](../concepts/two-cycle.md), `y² = x³ + 5`
+modulo `n`, and the prime is `p`. So the two primes certify each other in
+one direction: `p` by Lucas-Pratt (`p − 1` factors easily), then `n` from
+`p`.
+
+**Pinning the order.** The curve's order is a multiple of `n`, and
+`2p + 2 < 3n` leaves only `n` and `2n`. If it were `2n`, the twist would
+have `3m − n` points, and the twist point's order, which divides `m`, would
+have to divide `gcd(m, n) = 1`. So the order is `n` and the twist has `3m`.
+The primality of `m` isn't needed and isn't proven.
+
+`scripts/gen_main.py` regenerates the certificate for `p` and the three
+chains. It needs PARI/GP.
+
+## The main curve: the split the Go code computes
+
+The GLV files above prove the bound for exact rounding. The Go code rounds
+through precomputed reciprocals ([GLV](../concepts/glv-endomorphism.md)).
+`K384/SplitReciprocal.lean` models that computation over the integers, with
+the same constants `g1`, `g2` as `ecmult.go`, and proves `split_lambda`: for
+every `0 ≤ k < n` both magnitudes are below 2¹⁹² and the signed halves
+satisfy `k₁ + λ·k₂ ≡ k (mod n)`.
+
+The one modelling step is that `mulShift576` is taken to be
+`⌊(k·g + 2⁵⁷⁵)/2⁵⁷⁶⌋` as an integer. The Go function drops a carry out of
+its fourth limb, which can't occur because the quotient is far below 2²⁵⁶.
+That correspondence between the limb code and the integer formula is argued,
+not proven.
+
+## What's still not formalized
+
+The limb arithmetic itself. The Lean proofs are about the integers and the
+curve, and the Go code is tied to them by differential tests against
+`math/big`. Group-order proofs for the
+[smallest-c](../curves/smallest-c.md) and
+[b = 11](../curves/twist-optimal-b11.md) curves would follow the main
+curve's route with new generated files, and haven't been done.

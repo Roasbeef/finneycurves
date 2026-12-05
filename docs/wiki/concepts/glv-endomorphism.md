@@ -1,7 +1,7 @@
 ---
 title: The GLV endomorphism
 type: concept
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [ecmult.go, curvesearch/curvesearch.go, lean/K384/TwistOptimalB7.lean, docs/raw/2026-12-05-implementation-review.md]
 ---
 
@@ -80,7 +80,10 @@ The approximation moves `u` and `v` by at most `2⁻¹⁹³` before rounding. Si
 below 2¹⁹². The comment on `splitLambda` carries the argument, the
 [independent review](../sources/implementation-review.md) derived it
 separately for the earlier prime, and `TestSplitLambda` asserts 192 bits over
-20,000 scalars. This part is argued and tested, not formalized in Lean.
+20,000 scalars. It is also proven in Lean: `K384/SplitReciprocal.lean`
+models the reciprocal computation with the same constants and shows both
+halves stay below 2¹⁹² for every `0 ≤ k < n`
+([Lean proofs](../verification/lean-proofs.md)).
 
 ## Conventions
 

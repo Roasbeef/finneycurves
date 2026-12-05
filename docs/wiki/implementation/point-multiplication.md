@@ -1,7 +1,7 @@
 ---
 title: Group operations and point multiplication
 type: implementation
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [group.go, ecmult.go, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md]
 ---
 
@@ -13,13 +13,21 @@ the three multiplication entry points.
 ## Coordinates and formulas
 
 Points are Jacobian, `(X/Z², Y/Z³)`, with a flag for infinity. Because the
-curve coefficient `a` is zero, doubling costs 2 multiplications and 5
+curve coefficient `a` is zero, doubling costs 3 multiplications and 4
 squarings. Adding an affine point to a Jacobian one (mixed addition) costs
-7 and 4, and a full Jacobian addition costs 11 and 5. None of the formulas
+8 and 3, and a full Jacobian addition costs 11 and 5. None of the formulas
 read the constant `b`, which the table trick below depends on.
 
+The usual operation counts for these formulas are 2 and 5 for doubling and
+7 and 4 for mixed addition. They get there by replacing a product such as
+`4·X·Y²` with `2·((X + Y²)² − X² − Y⁴)`, a squaring and three additions. With
+[saturated limbs](field-arithmetic.md) a squaring is barely cheaper than a
+multiplication and an addition costs a third of one, so that trade loses,
+and the code multiplies.
+
 The formulas branch on infinity and on equal inputs. That's fine for
-verification and means nothing here is constant time.
+verification. The signing path uses different formulas
+([constant-time signing](constant-time.md)).
 
 ## DoubleScalarMult: a·P + b·G
 
@@ -75,10 +83,13 @@ instead of four.
 
 `ScalarBaseMult(k)` uses a different table: every 4-bit digit at every one
 of the 96 digit positions, 1,440 affine points in all. The multiplication is
-at most 96 mixed additions and no doublings. libsecp256k1's signing path
-uses a comb with constant-time lookups and blinding. This one indexes the
-table directly by digits of `k`, so it must not be used with secret scalars
-on a machine an attacker can observe.
+at most 96 mixed additions and no doublings. It indexes the table directly
+by digits of `k`, so it must not be used with secret scalars. For those
+there is `scalarBaseMultCT`, which scans the same table with masks and uses
+complete addition formulas ([constant-time signing](constant-time.md)).
+
+Converting a result to affine takes one inversion, done with the
+variable-time [safegcd](inversion.md).
 
 ## How it's tested
 

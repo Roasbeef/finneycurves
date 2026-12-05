@@ -1,14 +1,17 @@
 ---
 title: Group orders from complex multiplication
 type: concept
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [curvesearch/curvesearch.go, curvesearch/curvesearch_test.go]
 ---
 
 # Group orders from complex multiplication
 
-The original search counted points on each candidate with the SEA algorithm
-in PARI/GP. The search in this repo never counts points. It reads the
+The original search called PARI/GP's `ellcard` on each candidate. (The
+write-up describes that as an SEA point count. For a `j = 0` curve PARI
+takes the CM shortcut itself, as we found when `ellsea` returned in under a
+millisecond, so no SEA ran there either.) The search in this repo never
+counts points. It reads the
 possible group orders off the prime, which is exact and cheap enough to scan
 a billion candidates.
 

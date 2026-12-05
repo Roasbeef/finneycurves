@@ -1,7 +1,7 @@
 ---
 title: Overview
 type: overview
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [docs/raw/2026-12-04-k384-writeup.md, docs/raw/data, cmd/k384/main.go]
 ---
 
@@ -39,15 +39,21 @@ and the main curve keeps the rest of the
 [libsecp256k1 techniques](concepts/libsecp256k1-techniques.md) too. The Go
 package in the repo root implements it with
 [six-limb field arithmetic](implementation/field-arithmetic.md) and an
-[interleaved wNAF multiplication](implementation/point-multiplication.md).
-A variable-base multiplication takes about 68 µs on an M4 Max
-([benchmarks](implementation/benchmarks.md)).
+[interleaved wNAF multiplication](implementation/point-multiplication.md),
+[safegcd inversion](implementation/inversion.md), and
+[Schnorr signatures](implementation/schnorr.md) with a
+[constant-time signing path](implementation/constant-time.md). Timings on an
+M4 Max are on the [benchmarks](implementation/benchmarks.md) page, and what
+Go's experimental SIMD package did and didn't buy is on the
+[SIMD](implementation/simd.md) page.
 
 What's been checked, and by what, is on the
 [verification status](verification/status.md) page. What hasn't been done is
-on [open questions](open-questions.md). The short version: the arithmetic is
-verified, the curve has had no outside cryptographic review, and the code is
-not constant time.
+on [open questions](open-questions.md). The short version: the main curve's
+group order and both primes are proven in Lean, the limb code is tied to
+that by differential tests, the curve has had no outside cryptographic
+review, and the signing path is written to be constant time but hasn't been
+measured.
 
 ## How the pieces fit
 

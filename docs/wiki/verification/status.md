@@ -1,8 +1,8 @@
 ---
 title: Verification status
 type: verification
-updated: 2026-12-05
-sources: [cmd/k384/main.go, secp384k1_test.go, lean/Audit.lean, verify.gp, docs/raw/2026-12-05-implementation-review.md]
+updated: 2026-12-06
+sources: [docs/raw/2026-12-06-second-review.md, lean/K384/Main.lean, lean/K384/SplitReciprocal.lean, cmd/k384/main.go, secp384k1_test.go, lean/Audit.lean, verify.gp, docs/raw/2026-12-05-implementation-review.md]
 ---
 
 # Verification status
@@ -15,19 +15,19 @@ rests on which.
 
 | Claim | Go | Lean 4 + mathlib | PARI/GP |
 |---|---|---|---|
-| Main curve: p, n prime | probabilistic | no | no |
-| Main curve: group order = n | CM + order-n point | no | no |
-| Main curve: twist = 3 × P383 | checked | no | no |
-| Main curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | no |
+| Main curve: p, n prime | probabilistic | **proven** | proven (`isprime`) |
+| Main curve: group order = n, cofactor 1 | CM + order-n point | **proven** | CM count, and Hasse + random points |
+| Main curve: twist order = 3·m | checked | **proven** | CM count, and Hasse + random points |
+| Main curve: m is a 383-bit prime | probabilistic | no | proven (`isprime`) |
+| Main curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | checked |
+| Main curve: the split as the Go code computes it stays below 2¹⁹² | tested | **proven** | no |
 | Main curve: limb arithmetic matches `math/big` | differential tests | no | no |
-| b = 11 curve: p, n prime, group order, twist | as for the main curve | no | no |
-| b = 11 curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | no |
-| Smallest-c: p, n prime | probabilistic | no | in script |
-| Smallest-c: group order = n | CM + order-n point | no | in script (SEA) |
-| Smallest-c: twist = 9 × P381 | checked | no | in script |
-| Smallest-c: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | in script |
-| Lean-certified: p, n prime | probabilistic | **proven** (Lucas-Pratt) | in script |
-| Lean-certified: group order = n, cofactor 1 | CM + order-n point | **proven** | in script (SEA) |
+| b = 11 curve: p, n prime, group order, twist | as the Go column above | no | as the PARI column above |
+| b = 11 curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | checked |
+| Smallest-c: p, n prime, group order, twist = 9 × P381 | as the Go column above | no | as the PARI column above |
+| Smallest-c: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | checked |
+| Lean-certified: p, n prime | probabilistic | **proven** (Lucas-Pratt) | proven (`isprime`) |
+| Lean-certified: group order = n, cofactor 1 | CM + order-n point | **proven** | CM count, and Hasse + random points |
 
 The curve pages are [secp384k1](../curves/secp384k1.md),
 [b = 11](../curves/twist-optimal-b11.md),
@@ -44,40 +44,50 @@ rounds. No composite is known to pass Baillie-PSW, but it isn't a proof.
 the theory allows, `n` is prime, and a finite point is killed by `n`. Given
 that `p` and `n` are prime, this part is exact.
 
-"Checked" means `go run ./cmd/k384 verify` recomputes the value and compares
-it, and exits non-zero on a mismatch. As of 2026-12-05 it passes all 26
-checks.
+"Checked" means `go run ./cmd/k384 verify` (Go column) or `verify.gp`
+(PARI column) recomputes the value and compares it, and exits non-zero on a
+mismatch.
 
-"Proven" means a Lean theorem, covered by `lean/Audit.lean`. See
-[Lean proofs](lean-proofs.md).
+"Proven" in the Lean column means a theorem covered by `lean/Audit.lean`.
+See [Lean proofs](lean-proofs.md). In the PARI column it means `isprime`,
+which runs APR-CL or ECPP and returns a proven answer, though the proof
+isn't written out as a certificate anyone else can check.
 
-"In script" means `verify.gp` contains the check. **The script has not been
-run for this repo**, because PARI/GP wasn't installed on the machine. It
-came with the [original write-up](../sources/original-writeup.md), which
-reports it passing. It would give an independent SEA point count for the two
-older curves, and it doesn't cover the two newer ones yet.
+"CM count" is PARI's `ellcard`. For a curve with `j = 0` it uses the same
+CM formula the Go tools do, so it is a second implementation of that
+argument and not a different argument. The original write-up described this
+as an SEA point count. It isn't one: `ellsea` on these curves returns in
+under a millisecond.
 
-## What was actually run on 2026-12-05
+"Hasse + random points" is the check in `verify.gp` that doesn't use CM.
+Eight random points are killed by the claimed order `N`, at least one isn't
+killed by `N/q` for the large prime `q` dividing `N`, and `N` is the only
+multiple of `q` in the Hasse interval. So the group order is `N`.
 
-`go test ./...` passes. `go run ./cmd/k384 verify` passes. The full Lean
-project builds on Lean 4.26.0 with mathlib v4.26.0 (1,900 jobs), and the
-audit prints only `propext`, `Classical.choice` and `Quot.sound`, with no
-`sorryAx`.
+## What was actually run on 2026-12-06
 
-## The independent review
+`go test ./...` passes, with and without `GOEXPERIMENT=simd`.
+`go run ./cmd/k384 verify` passes all 26 checks. `gp -fq verify.gp`
+(PARI/GP 2.19.1) passes for all four curves. The Lean project builds on
+Lean 4.26.0 with mathlib v4.26.0 (1,922 jobs), and the audit's 42 lines show
+only `propext`, `Classical.choice` and `Quot.sound`, with no `sorryAx`.
 
-A separate reviewer went through the limb implementation and the README's
-mathematical claims and found no correctness bug
-([summary](../sources/implementation-review.md)). It reviewed the code when
-it targeted the smallest-c prime. The move to the main curve changed the
-constants, two addition-chain tails, and the scalar reduction, which gained
-a fourth limb and a fourth round. Those changes pass the same differential
-tests plus an exhaustive limb-pattern test, but have not had a second
-reviewer.
+## The reviews
+
+Two independent review passes have gone over the Go code, each by a
+reviewer that had the code and none of the author's reasoning.
+
+The [first](../sources/implementation-review.md), on 2026-12-05, covered the
+original limb implementation and the README's mathematical claims, when the
+code targeted the smallest-c prime. It found no correctness bug.
+
+The [second](../sources/second-review.md), on 2026-12-06, covered what was
+added afterwards: the two-chain multiplication and reduction, both safegcd
+inverses, the complete-addition signing path, and the Schnorr scheme.
 
 ## What none of this covers
 
 The checks establish the arithmetic. They are not a cryptographic assessment
-of the curve, and they say nothing about side channels, because the code
-makes no attempt at constant time. See
+of the curve. The signing path is written to be constant time, but nobody
+has measured it. And the Schnorr scheme has no outside test vectors. See
 [open questions](../open-questions.md).

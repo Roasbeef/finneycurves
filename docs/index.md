@@ -28,18 +28,23 @@ of changes is in [log.md](log.md).
 
 ## Implementation
 
-- [Field arithmetic](wiki/implementation/field-arithmetic.md): six saturated limbs, one-word fold, weak reduction, addition chains.
+- [Field arithmetic](wiki/implementation/field-arithmetic.md): six saturated limbs, two carry chains per row, one-word fold, weak reduction.
 - [Scalar arithmetic](wiki/implementation/scalar-arithmetic.md): reduction modulo `n` by its 193-bit complement.
 - [Group operations and point multiplication](wiki/implementation/point-multiplication.md): Jacobian formulas, wNAF, Strauss, the shared-z table, the fixed-base table.
+- [Modular inversion (safegcd)](wiki/implementation/inversion.md): the divstep inverse, constant-time and variable-time, and why 18 batches.
+- [Constant-time signing path](wiki/implementation/constant-time.md): complete addition, masked lookups, and what the claim does and doesn't cover.
+- [Schnorr signatures](wiki/implementation/schnorr.md): BIP340 moved to 48-byte keys and SHA-384.
+- [SIMD](wiki/implementation/simd.md): where Go's experimental `simd` package lost (field multiplication) and won (table lookup).
 - [Benchmarks](wiki/implementation/benchmarks.md): timings on an M4 Max, with baselines.
 
 ## Verification
 
 - [Verification status](wiki/verification/status.md): which claim is checked by Go, Lean or PARI/GP, and what was actually run.
-- [Lean proofs](wiki/verification/lean-proofs.md): what the Lean project proves for each curve and how to run it.
+- [Lean proofs](wiki/verification/lean-proofs.md): what the Lean project proves for each curve, including the main curve's group order, and how to run it.
 
 ## Sources
 
 - [The original k384 write-up](wiki/sources/original-writeup.md): the btcd branch documents this repo grew from, and the status of each claim. (2026-12-04)
 - [Independent implementation review](wiki/sources/implementation-review.md): findings of the adversarial review and what was done about each. (2026-12-05)
 - [Search output](wiki/sources/search-data.md): the scan files, their columns, and what they show. (2026-12-05)
+- [Second implementation review](wiki/sources/second-review.md): the review of the faster arithmetic, safegcd, the signing path and Schnorr. (2026-12-06)

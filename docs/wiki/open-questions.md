@@ -1,65 +1,85 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-05
-sources: [docs/raw/2026-12-05-implementation-review.md, verify.gp]
+updated: 2026-12-06
+sources: [docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md, verify.gp, lean/K384/Main.lean]
 ---
 
 # Open questions
 
-What hasn't been done, roughly in order of how much it would add.
+What hasn't been done, roughly in order of how much it would add. The second
+half of the page lists what was on this list and has since been settled, with
+where the answer lives.
 
 ## Verification gaps
 
-**Run `verify.gp`, and extend it.** The PARI/GP script gives an SEA point
-count that's independent of the CM argument. It has not been run for this
-repo, and it only covers the [smallest-c](curves/smallest-c.md) and
-[Lean-certified](curves/lean-certified.md) curves. It needs the
-[main curve](curves/secp384k1.md) added. Details on
-[verification status](verification/status.md).
-
-**A second review of the scalar reduction.** The four-round `reduceWide`
-was written after the [independent review](sources/implementation-review.md).
-It passes an exhaustive limb-pattern test, but nobody else has derived its
-bounds. See [scalar arithmetic](implementation/scalar-arithmetic.md).
-
-**Primality certificates for the main curve.** Lucas-Pratt certificates
-need the complete factorizations of `p − 1` and `n − 1`, two 384-bit
-numbers. Nobody has tried to factor them yet. A Pocklington-style
-certificate needs only a partial factorization, but mathlib has the Lucas
-test and not that one.
-
-**A Lean proof of the main curve's group order.** The existing proof needs
-`n > p`. An approach that doesn't: show that the curve and its quadratic
-twist have `2p + 2` points between them, then use a point of order `n` on
-one and a point of order `(2p + 2 − n)/3` on the other. See
+**The limb code isn't formally tied to the proofs.** Lean proves facts about
+the integers and the curve. The Go arithmetic is connected to them by
+differential tests against `math/big` and by review, not by proof. See
 [Lean proofs](verification/lean-proofs.md).
 
-**A Lean proof of the reciprocal split bound.** The exact-rounding bound is
-proven. The version the Go code uses is argued in a comment. See
-[GLV](concepts/glv-endomorphism.md).
+**The constant-time claim is unmeasured.** The signing path is written
+without secret-dependent branches or memory addresses, and the
+[second review](sources/second-review.md) found none in the arm64 assembly
+of either build. Nobody has run a leak test such as dudect on it, or looked
+at another architecture. See
+[constant-time signing](implementation/constant-time.md).
+
+**The exact embedding degree.** The tools check that it exceeds 100,000. The
+exact value needs the factorization of `n − 1`, and PARI/GP didn't find it
+in 25 minutes. `p − 1` and `m − 1` factor in seconds.
+
+**Group-order proofs for the other two `n < p` curves.** The
+[main curve's Lean proof](verification/lean-proofs.md) would carry over to
+the [smallest-c](curves/smallest-c.md) and
+[b = 11](curves/twist-optimal-b11.md) curves with new generated chains. Not
+done, since neither is the curve the code implements.
+
+**The twist's large factor isn't proven prime in Lean.** Lean proves the
+twist has `3·m` points. That `m` is prime rests on PARI/GP's `isprime` and
+on `k384 verify`. A Lucas-Pratt certificate is within reach, since `m − 1`
+factors.
+
+**No true SEA count.** PARI/GP uses the CM formula for `j = 0` curves, so
+no tool here has counted points by a method that ignores the CM structure.
+The Hasse-interval check in `verify.gp` and the Lean proof both avoid CM,
+which makes this a curiosity more than a gap. See
+[verification status](verification/status.md).
 
 ## Implementation gaps
 
-**Constant time.** Nothing in the package is. A signing path needs complete
-addition formulas or a careful comb, constant-time table lookups, and
-scalar blinding. See
-[point multiplication](implementation/point-multiplication.md).
+**Blinding.** The signing path has no scalar blinding and no randomized
+projective coordinates, which libsecp256k1 uses against power and fault
+attacks.
 
-**safegcd.** Field inversion takes 9.5 µs and scalar inversion 38 µs, both
-by exponentiation. A port of libsecp256k1's `modinv64` with bounds for
-384-bit inputs would cut both several-fold.
+**The half-delta safegcd bound for 384 bits.** The constant-time inverse
+runs 18 batches because the original divstep variant has a proven bound for
+every size. libsecp256k1's half-delta variant needs fewer steps, but its
+bound comes from a computation that has only been run for 256 bits. See
+[modular inversion](implementation/inversion.md).
 
-**A signature scheme.** There's no ECDSA or BIP340-style Schnorr on top.
-`LiftX` and `DoubleScalarMult` are the pieces a verifier needs.
+**Batch verification and Pippenger.** Verifying many signatures at once
+would share the doublings. Not implemented.
+
+**A faster signing table.** The constant-time fixed-base multiplication
+uses plain 4-bit windows: 96 additions. A signed-digit comb or wider windows
+would cut that, at the cost of a recoding step that has to be constant time
+too.
+
+**Test vectors and interoperability.** The
+[Schnorr scheme](implementation/schnorr.md) is this repo's own. There's
+nothing to test it against except itself.
 
 **Lazy limbs.** The choice of 6×64 saturated limbs over a 7×56 lazy layout
 is argued from operation counts and not measured. A C port would likely
 want the lazy layout and would need its magnitude bounds derived. See
 [field arithmetic](implementation/field-arithmetic.md).
 
-**Benchmarks on a quiet machine.** The published numbers were taken under
-load. See [benchmarks](implementation/benchmarks.md).
+**SIMD on x86-64.** The [SIMD](implementation/simd.md) experiments ran on
+arm64 only. AVX-512 IFMA might change the answer for field multiplication.
+
+**Benchmarks on a quiet machine.** The published numbers were taken with
+other jobs running. See [benchmarks](implementation/benchmarks.md).
 
 ## Questions about the curve
 
@@ -69,13 +89,27 @@ is the same structural property secp256k1 has, with the same known
 trade-offs.
 
 **Is `p ≡ 3 (mod 4)` worth 180 million in c?** Allowing `p ≡ 1 (mod 4)`
-gives a `b = 7` twist-optimal curve at `c = 42,367,239`. The project judged
-cheap square roots worth more than a smaller constant
-([selection rules](concepts/selection-rules.md)), and the constant's size
-has no measured cost.
+gives a `b = 7` twist-optimal curve at `c = 42,367,239`. That prime is
+`1 (mod 8)` with `p − 1` divisible by 8 and not 16, so its square root is
+one exponentiation plus a short Tonelli-Shanks loop: a small cost in time,
+a larger one in code that has to be right. The size of `c` has no measured
+cost at all ([benchmarks](implementation/benchmarks.md)). The project kept
+`p ≡ 3 (mod 4)` ([selection rules](concepts/selection-rules.md)). This is
+a judgment call, and it stays open only in the sense that someone could
+weigh it differently.
 
 **Why doesn't the first-hit rule reproduce secp160k1?** See
-[SECG selection rule](concepts/secg-selection-rule.md).
+[SECG selection rule](concepts/secg-selection-rule.md). No new information.
 
-**Embedding degree.** The tools check that it exceeds 100,000. The exact
-value needs the factorization of `n − 1`.
+## Settled since the first version of this page
+
+| Question | Answer | Where |
+|---|---|---|
+| Run `verify.gp` and extend it | run on 2026-12-06 for all four curves, passes | [verification status](verification/status.md) |
+| Primality certificates for the main curve | `p` by Lucas-Pratt, `n` by a Goldwasser-Kilian argument through the cycle partner, both in Lean | [Lean proofs](verification/lean-proofs.md) |
+| A Lean proof of the main curve's group order | done, without Hasse | [Lean proofs](verification/lean-proofs.md) |
+| A Lean proof of the reciprocal split bound | done | [Lean proofs](verification/lean-proofs.md) |
+| A second review of the scalar reduction | stress-tested by the second review with 2 million structured products, including unreduced operands. Its bounds were not re-derived by hand | [second review](sources/second-review.md) |
+| Constant time | signing path written, unmeasured | [constant-time signing](implementation/constant-time.md) |
+| safegcd | done, both forms | [modular inversion](implementation/inversion.md) |
+| A signature scheme | BIP340-shaped Schnorr | [Schnorr](implementation/schnorr.md) |

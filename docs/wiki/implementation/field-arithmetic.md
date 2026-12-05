@@ -1,8 +1,8 @@
 ---
 title: Field arithmetic
 type: implementation
-updated: 2026-12-05
-sources: [field.go, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md]
+updated: 2026-12-06
+sources: [field.go, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md]
 ---
 
 # Field arithmetic
@@ -23,18 +23,38 @@ a single instruction. With carries cheap, saturated limbs win on
 multiplication: 36 word products for 6×64 against 49 for the 7×56 layout that
 384 bits would need.
 
-The trade is that additions do propagate carries. An addition costs about
-5 ns against 27 ns for a multiplication
-([benchmarks](benchmarks.md)), and the point formulas are dominated by
-multiplications, so it's a good trade here. Nobody has measured a lazy-limb
-variant in Go to confirm that. It's on the
+The trade is that additions do propagate carries. An addition costs about a
+third of a multiplication ([benchmarks](benchmarks.md)), which is enough to
+shape the point formulas: where a textbook formula trades a multiplication
+for a squaring and three additions, this code keeps the multiplication
+([point multiplication](point-multiplication.md)). Nobody has measured a
+lazy-limb variant in Go. It's on the
 [open questions](../open-questions.md) list.
+
+## Two carry chains per row
+
+The product `mul6` goes row by row: `a[i]` times all six limbs of `b`, added
+into the running sum. The textbook inner step is a multiply-accumulate,
+`hi:lo = a·b + t + c`, which needs two separate carries per product, and Go
+compiles each into a conditional set and an extra add.
+
+The code instead takes the six low words and six high words of a row's
+products and adds them as two plain add-with-carry chains, one for the lows
+and one for the highs shifted up a limb. A chain of `bits.Add64` calls
+compiles to consecutive ADCS instructions. On arm64 this took the raw
+768-bit product from about 14.5 ns to about 7.7 ns, and a whole field
+multiplication from about 27 ns to about 17 ns. `reduce` and `sqr6` use the
+same shape.
+
+The top word of each row is `h5 + c + d` for the two chain carries `c` and
+`d`. It can't overflow, because a 384-bit running sum plus a 64×384-bit
+product fits in seven words.
 
 ## Reduction
 
 Since `2³⁸⁴ ≡ 225114369 (mod p)`, a 768-bit product `lo + 2³⁸⁴·hi` reduces to
-`lo + 225114369·hi`. That's six single-word multiplies and one carry chain
-(`reduce`). The constant has 28 bits, so the carry out of that fold is below
+`lo + 225114369·hi`. That's six single-word multiplies and two carry
+chains (`reduce`). The constant has 28 bits, so the carry out of that fold is below
 2²⁹, and folding it once more is a single multiply into the low limb
 (`foldCarry`). A last carry out of that second fold can only happen when the
 value has wrapped to something tiny, so adding the constant one more time
@@ -51,31 +71,38 @@ case: there's one magnitude, and it never grows.
 
 ## Squaring
 
-`sqr6` computes the 15 cross products once, doubles them with a shift, and
-adds the 6 diagonal squares, for 21 word products instead of 36. Squaring
-runs at about 22 ns.
+`sqr6` computes the 15 cross products once, doubles them, and adds the 6
+diagonal squares, for 21 word products instead of 36. The doubling is done
+with shifts, which keeps the eleven words independent of each other. Doing
+it by adding the cross terms to themselves would put one carry through all
+of them, and measured slower.
 
-## Inversion and square roots
+`fieldSqr` is `sqr6` and `reduce` written as one function, so that the
+twelve product words stay in registers between the two steps instead of
+going through memory. The same fusion for multiplication measured slower:
+a full product needs more live words than arm64 has registers, and the
+spills cost more than the fusion saved. So `Mul` calls `mul6` then `reduce`.
 
-Both are fixed exponentiations. The exponents share a long run of one bits
-at the top:
+## Square roots
+
+A square root is a fixed exponentiation, since `p ≡ 3 (mod 4)`:
 
 ```text
-p − 2     = (2³⁵⁶ − 1)·2²⁸ + 0x29506fd
 (p + 1)/4 = (2³⁵⁶ − 1)·2²⁶ + 0xa541c0
 ```
 
 `pow2_356m1` computes `a^(2³⁵⁶ − 1)` with an addition chain that builds runs
 of 1, 2, 3, 6, 12, 24, 48, 96 and 192 ones and joins
 192 + 96 + 48 + 12 + 6 + 2. A square-and-multiply over the low bits finishes
-each exponent. `Sqrt` squares its result to check that the input was a
-square, which works because `p ≡ 3 (mod 4)`.
+the exponent. `Sqrt` squares its result to check that the input was a
+square.
 
-Inversion costs about 9.5 µs. libsecp256k1 replaced its Fermat inversion
-with safegcd, which would be several times faster here too. The scalar
-multiplication paths don't invert at all (see
-[point multiplication](point-multiplication.md)), so this mostly matters for
-converting results to affine.
+## Inversion
+
+Inversion used to be the same kind of exponentiation, by `p − 2`. It is now
+safegcd, in a constant-time and a variable-time form. See
+[modular inversion](inversion.md). The Fermat version is still in the code
+as `inverseFermat`, as a cross-check for the tests.
 
 ## How it's tested
 
@@ -84,6 +111,6 @@ inputs chosen to stress the weak reduction: 0, 1, the fold constant, `p − 1`,
 `p`, `p + 1`, `2³⁸⁴ − 1`, limbs that are all zeros or all ones, and random
 values. It also checks that results don't depend on the output aliasing an
 input. The [independent review](../sources/implementation-review.md) derived
-the carry bounds by hand for the earlier prime, where the fold constant had
-19 bits. The bounds for 28 bits follow the same argument with larger
-numbers, and the comments in `field.go` state them.
+the carry bounds by hand for the earlier prime and the earlier,
+multiply-accumulate form of the product. The two-chain form was reviewed
+separately ([verification status](../verification/status.md)).
