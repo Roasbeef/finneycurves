@@ -6,15 +6,19 @@
 //	k384 verify
 //	k384 lean -c 464289 -b 7 -name Preferred
 //	k384 limbs > lean/K384/Limbs/Gen.lean
+//	k384 cycle docs/raw/data/p384-c-upto-1e8.tsv
 package main
 
 import (
+	"bufio"
 	"flag"
 	"fmt"
 	"math/big"
 	"os"
 	"runtime"
 	"sort"
+	"strconv"
+	"strings"
 	"sync"
 
 	k384 "github.com/roasbeef/secp384k1/curvesearch"
@@ -443,6 +447,91 @@ func verify() {
 	}
 }
 
+// cycle reads search output and, for every row whose curve is y^2 = x^3 + 7
+// with a k-bit prime order n, describes the partner curve over F_n that has p
+// points. The two curves form a 2-cycle the way secp256k1 and secq256k1 do.
+// The partner always exists, so what the output adds is its shape: the
+// smallest b' that gives it, whether b' = 7 does, and how its twist factors.
+func cycle(args []string) {
+	fs := flag.NewFlagSet("cycle", flag.ExitOnError)
+	k := fs.Uint("k", 384, "field size in bits")
+	m := fs.Uint("m", 0, "middle term exponent, 0 for p = 2^k - c")
+	maxB := fs.Int64("maxb", 200, "largest partner b to try")
+	fs.Parse(args)
+
+	fmt.Println("c\tp%4\ttwist_h\ttwist_rem_bits\ttwist_rem_prime\t" +
+		"n%4\tpartner_bmin\tpartner_b7\tpartner_twist_h\t" +
+		"partner_twist_rem_bits\tpartner_twist_rem_prime")
+
+	four := big.NewInt(4)
+	for _, name := range fs.Args() {
+		f, err := os.Open(name)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		sc := bufio.NewScanner(f)
+		sc.Scan()
+		for sc.Scan() {
+			row := strings.Split(sc.Text(), "\t")
+			if len(row) < 9 || row[5] != "true" ||
+				row[3] != strconv.Itoa(int(*k)) {
+
+				continue
+			}
+			c, err := strconv.ParseInt(row[0], 10, 64)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+
+			p := prime(*k, *m, c)
+			orders, err := k384.SixOrders(p)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			n := (&k384.Curve{P: p, B: big.NewInt(7)}).Order(orders)
+
+			dual, err := k384.SixOrders(n)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			var (
+				bMin int64
+				isB7 bool
+			)
+			for b := int64(1); b <= *maxB; b++ {
+				dc := &k384.Curve{P: n, B: big.NewInt(b)}
+				if o := dc.Order(dual); o != nil && o.Cmp(p) == 0 {
+					if bMin == 0 {
+						bMin = b
+					}
+					if b == 7 {
+						isB7 = true
+					}
+				}
+				if bMin != 0 && b >= 7 {
+					break
+				}
+			}
+
+			// The partner's quadratic twist has order 2(n+1) - p.
+			tw := new(big.Int).Add(n, one)
+			tw.Lsh(tw, 1).Sub(tw, p)
+			sm, rem := k384.SmoothPart(tw, 1<<16)
+
+			fmt.Printf("%d\t%s\t%s\t%s\t%s\t%d\t%d\t%v\t%s\t%d\t%v\n",
+				c, row[1], row[6], row[7], row[8],
+				new(big.Int).Mod(n, four).Int64(), bMin, isB7,
+				sm, rem.BitLen(), rem.ProbablyPrime(16))
+		}
+		f.Close()
+	}
+}
+
 // limbs prints the Lean model of the limb arithmetic in the root package. It
 // reads field.go and scalar.go from the current directory.
 func limbs() {
@@ -456,7 +545,7 @@ func limbs() {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: k384 search|params|verify|lean|limbs")
+		fmt.Fprintln(os.Stderr, "usage: k384 search|params|verify|lean|limbs|cycle")
 		os.Exit(2)
 	}
 
@@ -471,8 +560,10 @@ func main() {
 		lean(os.Args[2:])
 	case "limbs":
 		limbs()
+	case "cycle":
+		cycle(os.Args[2:])
 	default:
-		fmt.Fprintln(os.Stderr, "usage: k384 search|params|verify|lean|limbs")
+		fmt.Fprintln(os.Stderr, "usage: k384 search|params|verify|lean|limbs|cycle")
 		os.Exit(2)
 	}
 }

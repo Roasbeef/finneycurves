@@ -98,6 +98,13 @@ cost at all ([benchmarks](implementation/benchmarks.md)). The project kept
 a judgment call, and it stays open only in the sense that someone could
 weigh it differently.
 
+**Should the 2-cycle partner be `y² = x³ + 7` too?** secq256k1 has the same
+equation as secp256k1. The main curve's partner needs `b' = 5`. Requiring
+`b' = 7` moves the first hit to `c = 280,709,265`, the next twist-optimal
+curve in the scan. See [2-cycles](concepts/two-cycle.md). It matters only to
+someone building a proof system over the cycle, and the main curve stays
+unless that changes.
+
 **Why doesn't the first-hit rule reproduce secp160k1?** See
 [SECG selection rule](concepts/secg-selection-rule.md). No new information.
 

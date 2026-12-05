@@ -16,6 +16,7 @@ per prime-order curve found. It was produced on 2026-12-05.
 |---|---|---:|
 | `p384-c-upto-1e8.tsv` | `p = 2³⁸⁴ − c`, every odd `c` up to 10⁸ | 4,278 |
 | `p384-c-1e8-to-1e9-pmod4-3.tsv` | same family, `p ≡ 3 (mod 4)` only, `c` from 10⁸ to 10⁹ | 19,005 |
+| `p384-cycle-b7.tsv` | `k384 cycle` over the two files above: the [2-cycle partner](../concepts/two-cycle.md) of every 384-bit `b = 7` curve | 2,009 |
 | `p384-m32-upto-1e6.tsv` | `p = 2³⁸⁴ − 2³² − c`, `c` up to 10⁶ | 41 |
 | `secg-k{160,192,224,256}-m32-upto-30000.tsv` | `p = 2ᵏ − 2³² − c`, `c` up to 30,000 | 7, 6, 4, 5 |
 

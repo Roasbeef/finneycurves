@@ -23,6 +23,7 @@ prime, so the cofactor is one and scalars fit in 48 bytes.
 | Twist-optimal, any b | `p ≡ 3 (mod 4)`, smallest `b`, twist = 3 × prime | 3,474,933 | [b = 11](../curves/twist-optimal-b11.md) |
 | Twist-optimal, b = 7, any p mod 4 | `b = 7`, twist = 3 × prime | 42,367,239 | not adopted |
 | No twist requirement, b = 7 | `p ≡ 3 (mod 4)`, `b = 7` | 170,937 | not adopted |
+| Twist-optimal, b = 7, secq-shaped partner | the first row, and `y² = x³ + 7` over F_n has `p` points | 280,709,265 | not adopted, see [2-cycles](two-cycle.md) |
 
 The first row is the main curve. Its rule differs from the original in one
 place: "at most 9" becomes "exactly 3", and 3 isn't a choice, it's the

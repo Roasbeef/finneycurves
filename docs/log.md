@@ -157,3 +157,14 @@ Re-ran `go test ./...` in both builds, `k384 verify`, `gp -fq verify.gp`,
 and the Lean build and audit. The three entries above carry the date they
 were written on; the entries dated 2026-12-06 before them were written
 earlier.
+
+## [2026-12-05] ingest | 2-cycle partners of the b = 7 curves
+
+A colleague asked for the search to be re-run with the secp/secq cycle
+required. The cycle of primes exists for every candidate, so the new
+`k384 cycle` command reports the partner's shape instead:
+`docs/raw/data/p384-cycle-b7.tsv`, 2,009 rows. The main curve's partner
+needs `b' = 5`. With `b' = 7` required, the main rule's first hit is
+`c = 280,709,265`. The main curve is unchanged.
+Pages: concepts/two-cycle, concepts/selection-rules, sources/search-data,
+open-questions.
