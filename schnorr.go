@@ -206,7 +206,11 @@ func (p *PublicKey) Verify(msg []byte, sig *[SignatureSize]byte) bool {
 	e := challenge(rBytes, &p.x, msg)
 	e.Negate(&e)
 	R := DoubleScalarMult(&e, &p.point, &s)
-	if R.Infinity {
+	// A finite point has a nonzero Z. The zero check also rejects a
+	// zero-value PublicKey, one that didn't come from ParsePublicKey or a
+	// PrivateKey: its point (0, 0) is not on the curve and would otherwise
+	// drive every coordinate of R to zero, which passes the checks below.
+	if R.Infinity || R.Z.IsZero() {
 		return false
 	}
 

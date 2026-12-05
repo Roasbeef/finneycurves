@@ -595,10 +595,22 @@ func (f *FieldVal) powTail(a *FieldVal, tail uint32, nbits int) *FieldVal {
 	return f
 }
 
-// Inverse sets f = 1/a and returns f, using Fermat's little theorem. The
-// exponent is p - 2 = (2^356 - 1)*2^28 + 0x29506fd. The inverse of zero is
-// zero.
+// Inverse sets f = 1/a and returns f, with a sequence of operations that
+// doesn't depend on a. It uses the constant-time safegcd in modinv.go. The
+// inverse of zero is zero.
 func (f *FieldVal) Inverse(a *FieldVal) *FieldVal {
+	t := *a
+	t.Normalize()
+	modInv(&t.n, &fieldModInfo)
+	*f = t
+
+	return f
+}
+
+// inverseFermat sets f = 1/a and returns f, using Fermat's little theorem.
+// The exponent is p - 2 = (2^356 - 1)*2^28 + 0x29506fd. It is kept as an
+// independent check on the safegcd inverses.
+func (f *FieldVal) inverseFermat(a *FieldVal) *FieldVal {
 	base := *a
 	return f.pow2_356m1(&base).powTail(&base, 0x29506fd, 28)
 }

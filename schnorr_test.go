@@ -212,8 +212,10 @@ func TestSchnorrEncoding(t *testing.T) {
 	msg := []byte("range checks")
 	sig := key.Sign(msg, nil)
 
-	// r >= p and s >= n are rejected even when they are congruent to a
-	// valid value. Only s + n can be built here, and only when it fits.
+	// r = p and s = n are out of range. A non-canonical encoding that is
+	// congruent to a valid one, r + p or s + n, only fits in 48 bytes for
+	// r below 2^28 or s below 2^193, which no signature made here has, so
+	// the boundary values are what there is to test.
 	high := sig
 	copy(high[:48], pb[:])
 	if key.PublicKey().Verify(msg, &high) {
@@ -223,6 +225,23 @@ func TestSchnorrEncoding(t *testing.T) {
 	copy(high[48:], nb[:])
 	if key.PublicKey().Verify(msg, &high) {
 		t.Fatal("s = n accepted")
+	}
+}
+
+// TestSchnorrZeroKey checks that a PublicKey that was never initialized
+// rejects everything. Its point is (0, 0), which is not on the curve.
+func TestSchnorrZeroKey(t *testing.T) {
+	rng := rand.New(rand.NewSource(61))
+
+	var pk PublicKey
+	for i := 0; i < 200; i++ {
+		var sig [SignatureSize]byte
+		rng.Read(sig[:])
+		sig[0] &= 0x7f
+		sig[48] &= 0x7f
+		if pk.Verify([]byte("anything"), &sig) {
+			t.Fatal("zero-value public key accepted a signature")
+		}
 	}
 }
 

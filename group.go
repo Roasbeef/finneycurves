@@ -82,7 +82,8 @@ func (p *JacobianPoint) SetAffine(a *AffinePoint) *JacobianPoint {
 	return p
 }
 
-// Affine converts p to affine coordinates with one field inversion.
+// Affine converts p to affine coordinates with one field inversion. The
+// inversion is variable time, so p must not depend on a secret.
 func (p *JacobianPoint) Affine() AffinePoint {
 	if p.Infinity {
 		return AffinePoint{Infinity: true}
@@ -101,7 +102,7 @@ func (p *JacobianPoint) Affine() AffinePoint {
 }
 
 // Double sets p = 2a and returns p. With curve coefficient a = 0 the doubling
-// costs two multiplications and five squarings.
+// costs three multiplications and four squarings.
 func (p *JacobianPoint) Double(a *JacobianPoint) *JacobianPoint {
 	// A point with y = 0 would have order two. The group order is an odd
 	// prime, so no such point exists and only infinity needs a check.
@@ -140,7 +141,7 @@ func (p *JacobianPoint) Double(a *JacobianPoint) *JacobianPoint {
 }
 
 // AddAffine sets p = a + b for an affine b and returns p. The mixed addition
-// costs seven multiplications and four squarings. It runs in variable time.
+// costs eight multiplications and three squarings. It runs in variable time.
 func (p *JacobianPoint) AddAffine(a *JacobianPoint,
 	b *AffinePoint) *JacobianPoint {
 

@@ -2,13 +2,14 @@ package secp384k1
 
 import "math/bits"
 
-// This file is a port of libsecp256k1's variable-time modinv64 to 384-bit
-// moduli. It computes modular inverses with the Bernstein-Yang "safegcd"
-// divsteps, run in batches of 62 so that each batch works on single words and
-// the full-width values are only touched once per batch.
+// This file is a port of libsecp256k1's modinv64 to 384-bit moduli. It
+// computes modular inverses with the Bernstein-Yang "safegcd" divsteps, run
+// in batches of 62 so that each batch works on single words and the
+// full-width values are only touched once per batch.
 //
-// It is variable time and must not see secrets. The constant-time inverses
-// are FieldVal.Inverse and Scalar.Inverse.
+// There are two drivers. modInvVar stops as soon as g reaches zero and skips
+// runs of zero bits, so its running time depends on the input. modInv runs a
+// fixed number of branch-free divsteps and is the one for secrets.
 
 // m62 masks the low 62 bits of a word.
 const m62 = 1<<62 - 1
@@ -246,6 +247,80 @@ func normalize62(r *signed62, sign int64, info *modInfo) {
 	}
 }
 
+// ctBatches is the number of 62-divstep batches the constant-time inverse
+// runs. Theorem 11.2 of Bernstein and Yang, "Fast constant-time gcd
+// computation and modular inversion", bounds the divsteps needed for inputs
+// of at most d >= 46 bits by floor((49d + 57)/17). For d = 384 that is 1110,
+// and 18 batches give 1116.
+//
+// libsecp256k1 now uses a variant that starts delta at 1/2 and needs fewer
+// steps, but its bound was established by a computation specific to 256
+// bits. The original variant is used here because its bound is a theorem
+// for every size.
+const ctBatches = 18
+
+// divsteps62 runs 62 divsteps on the low words of f and g without branching
+// and returns the new eta and the transition matrix. eta is minus the delta
+// of the paper.
+func divsteps62(eta int64, f0, g0 uint64) (int64, trans) {
+	var u, v, q, r uint64 = 1, 0, 0, 1
+	f, g := f0, g0
+
+	for i := 0; i < 62; i++ {
+		// c1 is set when eta < 0, that is delta > 0, and c2 when g
+		// is odd.
+		c1 := uint64(eta >> 63)
+		c2 := -(g & 1)
+
+		// x, y, z are f, u, v, negated when delta > 0.
+		x := (f ^ c1) - c1
+		y := (u ^ c1) - c1
+		z := (v ^ c1) - c1
+
+		// Add them into g, q, r when g is odd, making g even.
+		g += x & c2
+		q += y & c2
+		r += z & c2
+
+		// When delta > 0 and g was odd, negate eta and move the old
+		// g, q, r into f, u, v. Either way eta drops by one.
+		c1 &= c2
+		eta = int64((uint64(eta) ^ c1) - (c1 + 1))
+		f += g & c1
+		u += q & c1
+		v += r & c1
+
+		g >>= 1
+		u <<= 1
+		v <<= 1
+	}
+
+	return eta, trans{int64(u), int64(v), int64(q), int64(r)}
+}
+
+// modInv sets x to its inverse modulo the modulus of info. Its sequence of
+// operations doesn't depend on x. x must be below the modulus. The inverse
+// of zero is zero.
+func modInv(x *[6]uint64, info *modInfo) {
+	var d signed62
+	e := signed62{1}
+	f := info.modulus
+	g := toSigned62(x)
+	eta := int64(-1)
+
+	for i := 0; i < ctBatches; i++ {
+		var t trans
+		eta, t = divsteps62(eta, uint64(f[0]), uint64(g[0]))
+		updateDE(&d, &e, &t, info)
+		updateFG(7, &f, &g, &t)
+	}
+
+	// g is now zero and f is plus or minus the gcd, which is one for a
+	// nonzero x. d is the inverse up to that sign.
+	normalize62(&d, f[6], info)
+	*x = fromSigned62(&d)
+}
+
 // modInvVar sets x to its inverse modulo the modulus of info, in variable
 // time. x must be below the modulus. The inverse of zero is zero.
 func modInvVar(x *[6]uint64, info *modInfo) {
@@ -302,9 +377,8 @@ var fieldP = [6]uint64{
 	1<<64 - 1,
 }
 
-// InverseVar sets f = 1/a and returns f, in variable time. It is about five
-// times faster than Inverse and must only be used on public values. The
-// inverse of zero is zero.
+// InverseVar sets f = 1/a and returns f, in variable time. It must only be
+// used on public values. The inverse of zero is zero.
 func (f *FieldVal) InverseVar(a *FieldVal) *FieldVal {
 	t := *a
 	t.Normalize()

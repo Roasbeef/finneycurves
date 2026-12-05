@@ -9,7 +9,8 @@ package secp384k1
 //     formula covers every pair of inputs, the identity and doubling
 //     included, so there are no special cases to branch on.
 //   - Table lookups that read every entry and keep one by masking.
-//   - Field and scalar arithmetic that is already branch-free.
+//   - Field and scalar arithmetic that is already branch-free, including
+//     the fixed-length safegcd inverse in modinv.go.
 //
 // Go makes no promise that the compiler keeps this code branch-free, and
 // nobody has measured it for leaks. Treat it as written to be constant time,
@@ -110,8 +111,8 @@ func scalarBaseMultCT(k *Scalar) (AffinePoint, bool) {
 		acc.z.fieldSelect(&sum.z, keep)
 	}
 
-	// Z is zero exactly for the identity, and the Fermat inverse maps
-	// zero to zero, so the conversion needs no branch either.
+	// Z is zero exactly for the identity, and the constant-time inverse
+	// maps zero to zero, so the conversion needs no branch either.
 	var zi FieldVal
 	zi.Inverse(&acc.z)
 

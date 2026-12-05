@@ -207,10 +207,21 @@ func (s *Scalar) Bytes() [48]byte {
 	return b
 }
 
-// Inverse sets s = 1/a mod n and returns s, by raising a to n - 2 with a
-// fixed 4-bit window. The exponent is public, so the branches on its digits
-// reveal nothing about a. The inverse of zero is zero.
+// Inverse sets s = 1/a and returns s, with a sequence of operations that
+// doesn't depend on a. It uses the constant-time safegcd in modinv.go. The
+// inverse of zero is zero.
 func (s *Scalar) Inverse(a *Scalar) *Scalar {
+	t := *a
+	modInv(&t.n, &scalarModInfo)
+	*s = t
+
+	return s
+}
+
+// inverseFermat sets s = a^(n-2) and returns s, with a fixed 4-bit window
+// over the public exponent. It is kept as an independent check on the safegcd
+// inverses.
+func (s *Scalar) inverseFermat(a *Scalar) *Scalar {
 	var table [16]Scalar
 	table[0].SetInt(1)
 	table[1] = *a
