@@ -2,7 +2,7 @@
 title: Verification status
 type: verification
 updated: 2026-12-05
-sources: [docs/raw/2026-12-06-second-review.md, lean/K384/Limbs/Field.lean, lean/K384/Limbs/Scalar.lean, limbmodel_test.go, lean/K384/Main.lean, lean/K384/SplitReciprocal.lean, cmd/k384/main.go, secp384k1_test.go, lean/Audit.lean, verify.gp, docs/raw/2026-12-05-implementation-review.md]
+sources: [lean-goose/Audit.lean, docs/raw/2026-12-06-second-review.md, lean/K384/Limbs/Field.lean, lean/K384/Limbs/Scalar.lean, limbmodel_test.go, lean/K384/Main.lean, lean/K384/SplitReciprocal.lean, cmd/k384/main.go, secp384k1_test.go, lean/Audit.lean, verify.gp, docs/raw/2026-12-05-implementation-review.md]
 ---
 
 # Verification status
@@ -23,6 +23,7 @@ rests on which.
 | Main curve: the split as the Go code computes it stays below 2¹⁹² | tested | **proven** | no |
 | Main curve: embedding degree is n − 1 | checked, given the factors of n − 1 | **proven** | checked, given the factors of n − 1 |
 | Main curve: field and scalar limb arithmetic (19 functions) returns the right residues | differential tests | **proven**, for a model extracted from the Go | no |
+| Main curve: `foldCarry`, as Goose translates the Go source, computes what the extracted model says | differential tests | **proven** in `lean-goose/` | no |
 | Main curve: the rest of the limb code matches `math/big` | differential tests | no | no |
 | b = 11 curve: p, n prime, group order, twist | as the Go column above | no | as the PARI column above |
 | b = 11 curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | checked |
@@ -54,7 +55,7 @@ mismatch.
 See [Lean proofs](lean-proofs.md). "Proven, for a model extracted from the
 Go" means the theorems are about Lean definitions that a Go program
 generates from the source, and the step from source to definitions is tested
-and not proven ([limb proofs](limb-proofs.md)). In the PARI column it means `isprime`,
+and not proven ([limb proofs](limb-proofs.md)). The `foldCarry` row is the one place where that step is proven, through Goose and Perennial, and its audit is `lean-goose/Audit.lean` ([the Goose and Perennial link](goose-link.md)). In the PARI column it means `isprime`,
 which runs APR-CL or ECPP and returns a proven answer, though the proof
 isn't written out as a certificate anyone else can check.
 

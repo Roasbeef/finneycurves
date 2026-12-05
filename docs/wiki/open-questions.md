@@ -2,7 +2,7 @@
 title: Open questions
 type: questions
 updated: 2026-12-05
-sources: [lean/K384/Limbs/Scalar.lean, limbmodel/limbmodel.go, docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md, verify.gp, lean/K384/Main.lean]
+sources: [lean-goose/K384Goose/Proof/FoldCarry.lean, lean/K384/Limbs/Scalar.lean, limbmodel/limbmodel.go, docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md, verify.gp, lean/K384/Main.lean]
 ---
 
 # Open questions
@@ -19,8 +19,10 @@ from the source ([limb proofs](verification/limb-proofs.md)). Two gaps
 remain. The extractor is tested and not verified, and it ignores aliasing.
 And the inverse, the square root, the group law, the multiplication
 algorithms and Schnorr are connected to the mathematics only by differential
-tests against `math/big` and by review. Goose and Perennial could close
-both, at the cost of a toolchain change and a proof per function.
+tests against `math/big` and by review. Goose and Perennial close the first
+gap one function at a time: `foldCarry` is done, and the other 27 translated
+functions wait for a proof each
+([the Goose and Perennial link](verification/goose-link.md)).
 
 **The constant-time claim is unmeasured.** The signing path is written
 without secret-dependent branches or memory addresses, and the

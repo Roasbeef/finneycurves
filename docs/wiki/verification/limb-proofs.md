@@ -127,27 +127,9 @@ would need loops over data, memory and control flow to reach them.
 
 ## Goose and Perennial
 
-[Perennial](https://github.com/mit-pdos/perennial) is a program logic for Go
-built on Iris, and its Goose tool translates Go source to a Lean term that
-Perennial gives a semantics to. It would replace the extractor above with a
-translator that models memory, aliasing and control flow, which removes the
-second and third caveats of the previous section and reaches the code this
-page doesn't cover.
-
-A trial on 2026-12-05, with Perennial at commit `e52e490`, ran Goose on the
-root package unchanged. It translated everything except eleven statements:
-ten struct assignments between two memory locations (seven in `group.go`,
-two in `ecmult.go`, one in `scalar.go`), which Goose refuses because the Go
-compiler doesn't promise copy semantics when the two sides overlap, and one
-package-level initializer in `schnorr.go`. All of `field.go` translated as
-written. With errors ignored the output is an 8,862-line Lean module with 90
-function bodies, and Perennial ships a translation of `math/bits` with a
-proven specification for `Mul64`.
-
-What a real link would take: this project moved to Lean 4.36.0, the version
-Perennial pins, so that the two can share a toolchain. Perennial and its
-iris-lean dependency have not been added to the Lake project yet, and whether
-they build next to mathlib v4.36.0 is untested. Each function would then
-need a weakest-precondition proof that relates its translated body, with its
-loads and stores, to the arithmetic statement proven here. The arithmetic lemmas would carry over. That is a
-project of its own and hasn't been started.
+Goose translates the same Go source into a language that Perennial gives a
+semantics to, with memory, aliasing and control flow. That route doesn't use
+the extractor, and it has been taken for one function so far: Lean proves
+that Goose's translation of `foldCarry` computes exactly what
+`Gen.foldCarry` says, and so inherits `foldCarry_spec`. See
+[the Goose and Perennial link](goose-link.md).

@@ -87,6 +87,10 @@ The [Schnorr page](docs/wiki/implementation/schnorr.md) has the details.
     ([limb proofs](docs/wiki/verification/limb-proofs.md)), a full
     group-order proof for the first candidate, and field-reduction + GLV
     proofs for the other two.
+  * `lean-goose/` is a second Lean package that links the Go source to those
+    proofs through [Goose and Perennial](docs/wiki/verification/goose-link.md).
+    It holds Goose's translation of `field.go` and a proof that the
+    translated `foldCarry` computes what the extracted model says.
   * `docs/` is the knowledge base. Start with the
     [overview](docs/wiki/overview.md). [docs/index.md](docs/index.md) lists every
     page, `docs/wiki/` holds the pages, `docs/raw/` holds the sources they
@@ -135,6 +139,13 @@ go run ./cmd/k384 limbs > lean/K384/Limbs/Gen.lean
 # Lean proofs. The first command fetches prebuilt mathlib files.
 cd lean
 lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic Mathlib.NumberTheory.LegendreSymbol.ZModChar Mathlib.Tactic
+lake build
+lake env lean Audit.lean
+cd ..
+
+# The Goose and Perennial link. This builds Perennial from source.
+cd lean-goose
+lake exe cache get
 lake build
 lake env lean Audit.lean
 cd ..

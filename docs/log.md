@@ -181,3 +181,20 @@ standard axioms. Lake warns that the files don't use the module system,
 which was left alone.
 Pages: verification/lean-proofs, verification/status,
 verification/limb-proofs.
+
+## [2026-12-05] ingest | Goose and Perennial link for foldCarry
+
+Added `lean-goose/`, a second Lake package that requires Perennial at
+commit `e52e490` and the `lean/` package. Goose translated the field arithmetic
+with no errors: 28 function bodies, 26 of them from `field.go`, the rest of the package
+as opaque constants. Perennial and mathlib v4.36.0 build in one project,
+8,577 jobs. Proven there: a specification of `bits.Add64` against Goose's
+translation of the standard library, and `wp_foldCarry`, which says the
+translated `foldCarry` leaves in memory exactly the words that the
+extracted model `Gen.foldCarry` computes. `wp_foldCarry_rep` combines that
+with `foldCarry_spec`. The audit prints only the standard axioms. The other
+27 translated functions have no proof. Ran `lake build` and
+`lake env lean Audit.lean` in `lean-goose/`, and `regen.sh` reproduces the
+committed translation byte for byte.
+Pages: verification/goose-link (new), verification/limb-proofs,
+verification/status, open-questions.

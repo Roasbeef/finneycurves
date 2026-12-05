@@ -26,8 +26,8 @@ docs/
     sources/         One summary page per raw source.
 ```
 
-Three things outside `docs/` also count as ground truth: the Go code, the Lean
-project in `lean/`, and `verify.gp`. A wiki page that disagrees with any of
+Four things outside `docs/` also count as ground truth: the Go code, the Lean
+projects in `lean/` and `lean-goose/`, and `verify.gp`. A wiki page that disagrees with any of
 them is wrong.
 
 ## Page conventions

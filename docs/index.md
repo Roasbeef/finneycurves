@@ -41,7 +41,8 @@ of changes is in [log.md](log.md).
 
 - [Verification status](wiki/verification/status.md): which claim is checked by Go, Lean or PARI/GP, and what was actually run.
 - [Lean proofs](wiki/verification/lean-proofs.md): what the Lean project proves for each curve, including the main curve's group order and embedding degree, and how to run it.
-- [Lean proofs of the limb arithmetic](wiki/verification/limb-proofs.md): the model extracted from the Go, the nineteen theorems about field and scalar code, what they rest on, and the Goose trial.
+- [Lean proofs of the limb arithmetic](wiki/verification/limb-proofs.md): the model extracted from the Go, the nineteen theorems about field and scalar code, what they rest on, and what they leave out.
+- [The Goose and Perennial link](wiki/verification/goose-link.md): Goose's translation of `field.go`, the weakest-precondition proof that `foldCarry` matches the limb model, how the package is built and what it rests on.
 
 ## Sources
 
