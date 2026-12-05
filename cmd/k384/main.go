@@ -5,6 +5,7 @@
 //	k384 params -k 384 -m 0 -c 464289 -b 7
 //	k384 verify
 //	k384 lean -c 464289 -b 7 -name Preferred
+//	k384 limbs > lean/K384/Limbs/Gen.lean
 package main
 
 import (
@@ -17,6 +18,7 @@ import (
 	"sync"
 
 	k384 "github.com/roasbeef/secp384k1/curvesearch"
+	"github.com/roasbeef/secp384k1/limbmodel"
 )
 
 var one = big.NewInt(1)
@@ -441,9 +443,20 @@ func verify() {
 	}
 }
 
+// limbs prints the Lean model of the limb arithmetic in the root package. It
+// reads field.go and scalar.go from the current directory.
+func limbs() {
+	fs, err := limbmodel.ExtractAll(".")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	fmt.Print(limbmodel.LeanFile(fs))
+}
+
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: k384 search|params|verify|lean")
+		fmt.Fprintln(os.Stderr, "usage: k384 search|params|verify|lean|limbs")
 		os.Exit(2)
 	}
 
@@ -456,8 +469,10 @@ func main() {
 		verify()
 	case "lean":
 		lean(os.Args[2:])
+	case "limbs":
+		limbs()
 	default:
-		fmt.Fprintln(os.Stderr, "usage: k384 search|params|verify|lean")
+		fmt.Fprintln(os.Stderr, "usage: k384 search|params|verify|lean|limbs")
 		os.Exit(2)
 	}
 }
