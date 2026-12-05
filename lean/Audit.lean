@@ -49,3 +49,23 @@ import K384
 #print axioms K384.Main.cofactor_one
 #print axioms K384.Main.twist_group_order
 #print axioms K384.Main.embedding_degree
+
+#print axioms K384.Limbs.mul6_spec
+#print axioms K384.Limbs.sqr6_spec
+#print axioms K384.Limbs.foldCarry_spec
+#print axioms K384.Limbs.reduce_spec
+#print axioms K384.Limbs.fieldMul_spec
+#print axioms K384.Limbs.fieldSqr_spec
+#print axioms K384.Limbs.fieldAdd_spec
+#print axioms K384.Limbs.fieldSub_spec
+#print axioms K384.Limbs.fieldNeg_spec
+#print axioms K384.Limbs.fieldMulInt_spec
+#print axioms K384.Limbs.fieldNormalize_spec
+#print axioms K384.Limbs.addD_spec
+#print axioms K384.Limbs.scalarReduceOnce_spec
+#print axioms K384.Limbs.scalarReduceWide_spec
+#print axioms K384.Limbs.scalarMul_spec
+#print axioms K384.Limbs.scalarSqr_spec
+#print axioms K384.Limbs.scalarAdd_spec
+#print axioms K384.Limbs.scalarNeg_spec
+#print axioms K384.Limbs.scalarSub_spec

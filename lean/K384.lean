@@ -4,6 +4,7 @@ import K384.TwistOptimal
 import K384.TwistOptimalB7
 import K384.SplitReciprocal
 import K384.Main
+import K384.Limbs.Scalar
 
 /-! The generator spans the entire group of rational points. -/
 namespace K384
