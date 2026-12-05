@@ -364,7 +364,11 @@ func reduce(r *[6]uint64, t *[12]uint64) {
 	foldCarry(r, c)
 }
 
-// foldCarry adds c*2^384 to r modulo p, for c*fieldC below 2^64.
+// foldCarry adds c*2^384 to r modulo p. It needs (c+1)*fieldC to be at most
+// 2^64: the product c*fieldC has to fit a word, and the last step below needs
+// room for one more fieldC. reduce passes a c below 2^29, and MulInt passes at
+// most k-1 for a k with k*fieldC at most 2^64. The Lean proof of this
+// function (lean/K384/Limbs/Field.lean) uses this bound.
 func foldCarry(r *[6]uint64, c uint64) {
 	var cc uint64
 	r[0], cc = bits.Add64(r[0], c*fieldC, 0)
@@ -374,8 +378,8 @@ func foldCarry(r *[6]uint64, c uint64) {
 	r[4], cc = bits.Add64(r[4], 0, cc)
 	r[5], cc = bits.Add64(r[5], 0, cc)
 
-	// A carry here means the sum wrapped past 2^384, which leaves a value
-	// below c*fieldC. Adding fieldC once more cannot carry again.
+	// A carry here means the sum wrapped past 2^384, which leaves a low
+	// limb below c*fieldC. Adding fieldC once more cannot carry again.
 	r[0] += cc * fieldC
 }
 
@@ -464,7 +468,7 @@ func (f *FieldVal) Negate(a *FieldVal) *FieldVal {
 }
 
 // MulInt sets f = a*k for a small k and returns f. The product k*fieldC must
-// stay below 2^64, which holds for every k below 2^36.
+// be at most 2^64, which holds for every k up to 2^36.
 func (f *FieldVal) MulInt(a *FieldVal, k uint64) *FieldVal {
 	var c uint64
 	c, f.n[0] = bits.Mul64(a.n[0], k)
