@@ -144,9 +144,10 @@ written. With errors ignored the output is an 8,862-line Lean module with 90
 function bodies, and Perennial ships a translation of `math/bits` with a
 proven specification for `Mul64`.
 
-What a real link would take: Perennial pins Lean 4.36.0 and iris-lean where
-this project pins Lean 4.26.0 and mathlib, so the two don't build together
-today. Each function would then need a weakest-precondition proof that
-relates its translated body, with its loads and stores, to the arithmetic
-statement proven here. The arithmetic lemmas would carry over. That is a
+What a real link would take: this project moved to Lean 4.36.0, the version
+Perennial pins, so that the two can share a toolchain. Perennial and its
+iris-lean dependency have not been added to the Lake project yet, and whether
+they build next to mathlib v4.36.0 is untested. Each function would then
+need a weakest-precondition proof that relates its translated body, with its
+loads and stores, to the arithmetic statement proven here. The arithmetic lemmas would carry over. That is a
 project of its own and hasn't been started.

@@ -53,7 +53,7 @@ theorem cast_eq_zero {e : ℤ} (hr : (r : ℤ) ∣ N) (h : e % N = 0) : ((e : �
 /-- The base point of a chain as a point of the curve over 𝔽ᵣ. -/
 def gen (h6 : ((6 * b : ℤ) : ZMod r) ≠ 0) (hr : (r : ℤ) ∣ N)
     (hg : (gy ^ 2 - (gx ^ 3 + b)) % N = 0) : (short r b).Point :=
-  .some (nonsingular h6 (x := gx) (y := gy) (by
+  .some _ _ (nonsingular h6 (x := gx) (y := gy) (by
     have := cast_eq_zero hr hg
     push_cast at this
     linear_combination this))
@@ -65,7 +65,7 @@ theorem gen_ne_zero (h6 : ((6 * b : ℤ) : ZMod r) ≠ 0) (hr : (r : ℤ) ∣ N)
 omit [Fact r.Prime] in
 private theorem exists_some {W : WeierstrassCurve.Affine (ZMod r)} {x y X Y : ZMod r}
     (h : W.Nonsingular x y) (hx : x = X) (hy : y = Y) :
-    ∃ h' : W.Nonsingular X Y, Point.some h = Point.some h' := by
+    ∃ h' : W.Nonsingular X Y, Point.some _ _ h = Point.some _ _ h' := by
   subst hx; subst hy; exact ⟨h, rfl⟩
 
 private theorem negY_eq (x y : ZMod r) : (short r b).negY x y = -y := by
@@ -76,7 +76,7 @@ theorem Reach.sound (h6 : ((6 * b : ℤ) : ZMod r) ≠ 0) (hr : (r : ℤ) ∣ N)
     (hg : (gy ^ 2 - (gx ^ 3 + b)) % N = 0) {k : ℕ} {x y : ℤ}
     (h : Reach N b gx gy k x y) :
     ∃ hxy : (short r b).Nonsingular (x : ZMod r) (y : ZMod r),
-      k • gen h6 hr hg = Point.some hxy := by
+      k • gen h6 hr hg = Point.some _ _ hxy := by
   induction h with
   | start => exact ⟨_, one_nsmul _⟩
   | @double k x y X Y m w _ e₁ e₂ e₃ e₄ ih =>

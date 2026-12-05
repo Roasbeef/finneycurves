@@ -168,3 +168,16 @@ needs `b' = 5`. With `b' = 7` required, the main rule's first hit is
 `c = 280,709,265`. The main curve is unchanged.
 Pages: concepts/two-cycle, concepts/selection-rules, sources/search-data,
 open-questions.
+
+## [2026-12-05] lint | Lean 4.36
+
+Moved the Lean project from Lean 4.26.0 and mathlib v4.26.0 to v4.36.0 of
+both, the toolchain Perennial pins. The changes were mechanical:
+`Point.some` takes its coordinates explicitly, one mathlib lemma lost an
+argument, some names were deprecated, and two proofs in the limb files
+needed a different tactic for the same step. No statement changed. The
+build has 6,458 jobs and the audit still prints 62 lines with only the
+standard axioms. Lake warns that the files don't use the module system,
+which was left alone.
+Pages: verification/lean-proofs, verification/status,
+verification/limb-proofs.

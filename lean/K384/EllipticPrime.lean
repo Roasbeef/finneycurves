@@ -18,11 +18,11 @@ theorem prime_of_chain {N q s k : ℕ} {b gx gy x y : ℤ} (hN : 1 < N) (hq : q.
   have hdvd : N.minFac ∣ N := Nat.minFac_dvd N
   have hsq : N.minFac ^ 2 ≤ N := Nat.minFac_sq_le_self (by omega) hnp
   generalize N.minFac = r at hr hdvd hsq
-  haveI : Fact r.Prime := ⟨hr⟩
-  haveI : Fact q.Prime := ⟨hq⟩
+  have : Fact r.Prime := ⟨hr⟩
+  have : Fact q.Prime := ⟨hq⟩
   have hrs : r ≤ s := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     nlinarith
   have hrz : (r : ℤ) ∣ (N : ℤ) := Int.natCast_dvd_natCast.mpr hdvd
   have h6' : ((6 * b : ℤ) : ZMod r) ≠ 0 := by
@@ -35,7 +35,7 @@ theorem prime_of_chain {N q s k : ℕ} {b gx gy x y : ℤ} (hN : 1 < N) (hq : q.
   have hmul := h.closes h6' hrz hg hx hy
   rw [hk] at hmul
   have hord := addOrderOf_eq_prime hmul (gen_ne_zero h6' hrz hg)
-  haveI := finite_point (r := r) (b := b) h6'
+  have := finite_point (r := r) (b := b) h6'
   have hle := Nat.le_of_dvd Nat.card_pos (hord ▸ addOrderOf_dvd_natCard (gen h6' hrz hg))
   have := card_point_le (r := r) (b := b) h6'
   omega

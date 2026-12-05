@@ -41,7 +41,7 @@ def lxor (x y : ℕ) : ℕ := x ^^^ y
 end K384.Limbs
 
 namespace K384.Limbs.Tactic
-open Lean Elab Tactic Meta
+open Lean Elab Lean.Elab.Tactic Meta
 
 /-- Turn a goal `let x := v; b` into `b` with `x` and `hx : x = v` in the
 context, and repeat for every leading `let`. The value of `x` is forgotten, so

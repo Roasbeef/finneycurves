@@ -18,7 +18,7 @@ theorem equation {x y : F p} :
 /-- One x-coordinate and one sign bit suffice for every finite point. -/
 private def encode : (model p).Point → Option (F p × Bool)
   | .zero => none
-  | .some (x := x) (y := y) _ => some (x, decide (y.val ≤ (-y).val))
+  | .some x y _ => some (x, decide (y.val ≤ (-y).val))
 
 private theorem encode_injective : Function.Injective (encode (p := p)) := by
   rintro (_ | @⟨x,y,h⟩) (_ | @⟨x',y',h'⟩) he
@@ -40,7 +40,7 @@ private theorem encode_injective : Function.Injective (encode (p := p)) := by
 theorem card_eq_of_generator {n : ℕ} (G : (model p).Point)
     (hG : addOrderOf G = n) (hbound : 2 * p + 1 < 2 * n) :
     Nat.card (model p).Point = n := by
-  letI : Finite (model p).Point := Finite.of_injective encode encode_injective
+  let : Finite (model p).Point := Finite.of_injective encode encode_injective
   have hpos : 0 < Nat.card (model p).Point := Nat.card_pos
   have hub := Nat.card_le_card_of_injective (encode (p := p)) encode_injective
   have hh : Nat.card (Option (F p × Bool)) = 2 * p + 1 := by

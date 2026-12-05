@@ -64,7 +64,7 @@ twist has 3m points. None of these theorems carries a hypothesis.
 ## Run the proofs
 
 With elan and Git installed, run the following from this directory. The
-toolchain and Lake manifest pin Lean and mathlib to v4.26.0.
+toolchain and Lake manifest pin Lean and mathlib to v4.36.0.
 
 ```sh
 lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic Mathlib.NumberTheory.LegendreSymbol.ZModChar

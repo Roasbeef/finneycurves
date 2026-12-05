@@ -24,7 +24,7 @@ def gy : F p := 0x5054EC3878C6B077F6812FE062C7497DA471E352F1C0956B68CCC1A984B938
 
 theorem generator_on_curve : gy^2 = gx^3 + 7 := by decide
 
-def G : E.Point := .some (E.equation_iff_nonsingular.mp (equation.mpr generator_on_curve))
+def G : E.Point := .some _ _ (E.equation_iff_nonsingular.mp (equation.mpr generator_on_curve))
 
 theorem generator_ne_zero : G ≠ 0 := WeierstrassCurve.Affine.Point.some_ne_zero _
 

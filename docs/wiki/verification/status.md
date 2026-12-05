@@ -74,7 +74,7 @@ multiple of `q` in the Hasse interval. So the group order is `N`.
 `go test ./...` passes, with and without `GOEXPERIMENT=simd`.
 `go run ./cmd/k384 verify` passes all 27 checks. `gp -fq verify.gp`
 (PARI/GP 2.19.1) passes for all four curves and for the embedding degree.
-The Lean project builds on Lean 4.26.0 with mathlib v4.26.0 (3,107 jobs),
+The Lean project builds on Lean 4.36.0 with mathlib v4.36.0 (6,458 jobs),
 and the audit's 62 lines show only `propext`, `Classical.choice` and
 `Quot.sound`, with no `sorryAx`.
 

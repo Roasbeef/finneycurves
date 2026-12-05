@@ -216,7 +216,13 @@ theorem fieldMulInt_spec (a0 a1 a2 a3 a4 a5 k : ℕ) (ha : lt6 (a0, a1, a2, a3, 
       val6 (x2, x8, x16, x24, x32, x40) + W6 * x42 =
         a0 * k + W * (a1 * k) + W2 * (a2 * k) + W3 * (a3 * k) + W4 * (a4 * k) +
           W5 * (a5 * k) := by
-    refine ⟨⟨b0, b1, b2, b3, b4, b5⟩, by clear * - c5 hk; omega, ?_⟩
+    have hc : (x42 + 1) * 225114369 ≤ W := by
+      rcases Nat.eq_zero_or_pos k with rfl | hk0
+      · have z : x42 = 0 := by clear * - c5; omega
+        subst z
+        norm_num
+      · exact le_trans (Nat.mul_le_mul_right _ (by clear * - c5 hk0; omega)) hk
+    refine ⟨⟨b0, b1, b2, b3, b4, b5⟩, hc, ?_⟩
     simp only [val6]
     clear * - e0 e1 e2 e3 e4 e5
     omega
@@ -259,10 +265,10 @@ theorem fieldNormalize_spec (f0 f1 f2 f3 f4 f5 : ℕ) (hf : lt6 (f0, f1, f2, f3,
   clear_hx
   simp only [lt6, val6] at *
   by_cases hc : x12 = 1
-  · simp only [hc, if_true] at e0 e1 e2 e3 e4 e5
+  · simp only [hc, ite_true] at e0 e1 e2 e3 e4 e5
     subst e0 e1 e2 e3 e4 e5
     omega
-  · simp only [hc, if_false] at e0 e1 e2 e3 e4 e5
+  · simp only [hc, ite_false] at e0 e1 e2 e3 e4 e5
     subst e0 e1 e2 e3 e4 e5
     omega
 

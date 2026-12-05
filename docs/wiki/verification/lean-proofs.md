@@ -7,8 +7,8 @@ sources: [lean/K384.lean, lean/K384/Main.lean, lean/K384/MainEmbedding.lean, lea
 
 # Lean proofs
 
-The `lean/` directory is a Lean 4 project pinned to Lean 4.26.0 and mathlib
-v4.26.0. It has four groups of proofs: a group-order proof for the
+The `lean/` directory is a Lean 4 project pinned to Lean 4.36.0 and mathlib
+v4.36.0. It has four groups of proofs: a group-order proof for the
 Lean-certified curve, GLV proofs for the other three curves, a group-order
 proof and a proof about the Go split for the main curve, and proofs about
 the 64-bit limb code, which have [their own page](limb-proofs.md).

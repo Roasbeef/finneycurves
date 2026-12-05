@@ -21,11 +21,11 @@ theorem mod_unique {r v k : ℕ} (h : r + N * k = v) (hr : r < N) : r = v % N :=
 
 theorem select0 {x y c : ℕ} (hx : x < W) (hy : y < W) (hc : c = 0) :
     lxor x (land (wneg c) (lxor x y)) = x := by
-  rw [select hx hy (by omega), if_neg (by omega)]
+  rw [select hx hy (by omega), ite_eq_right (by omega)]
 
 theorem select1 {x y c : ℕ} (hx : x < W) (hy : y < W) (hc : c = 1) :
     lxor x (land (wneg c) (lxor x y)) = y := by
-  rw [select hx hy (by omega), if_pos hc]
+  rw [select hx hy (by omega), ite_eq_left hc]
 
 /-- An addition whose sum fits a word returns the sum. -/
 theorem addLo_exact {x a b : ℕ} (h : x = addLo a b 0) (hlt : a + b < W) : x = a + b := by
@@ -220,10 +220,10 @@ theorem scalarAdd_spec (a0 a1 a2 a3 a4 a5 b0 b1 b2 b3 b4 b5 : ℕ)
   exact h
 
 theorem keep0 {x c : ℕ} (hx : x < W) (hc : c = 0) : land x (wneg c) = 0 := by
-  rw [keep hx (by omega), if_neg (by omega)]
+  rw [keep hx (by omega), ite_eq_right (by omega)]
 
 theorem keep1 {x c : ℕ} (hx : x < W) (hc : c = 1) : land x (wneg c) = x := by
-  rw [keep hx (by omega), if_pos hc]
+  rw [keep hx (by omega), ite_eq_left hc]
 
 /-- `Negate` returns `n - a` for a nonzero reduced scalar and zero for zero. -/
 theorem scalarNeg_spec (a0 a1 a2 a3 a4 a5 : ℕ) (ha : lt6 (a0, a1, a2, a3, a4, a5))
@@ -263,7 +263,7 @@ theorem scalarNeg_spec (a0 a1 a2 a3 a4 a5 : ℕ) (ha : lt6 (a0, a1, a2, a3, a4, 
   obtain ⟨e5, b5, w5⟩ := t5
   generalize subBw 18446744073709551615 a5 x19 = w at e5 w5
   by_cases hz : x5 = 0
-  · have h8 : x8 = 0 := by rw [hbit, if_pos hz]
+  · have h8 : x8 = 0 := by rw [hbit, ite_eq_left hz]
     have f0 : x21 = 0 := by rw [hx21, hx9]; exact keep0 b0 h8
     have f1 : x22 = 0 := by rw [hx22, hx9]; exact keep0 b1 h8
     have f2 : x23 = 0 := by rw [hx23, hx9]; exact keep0 b2 h8
@@ -273,7 +273,7 @@ theorem scalarNeg_spec (a0 a1 a2 a3 a4 a5 : ℕ) (ha : lt6 (a0, a1, a2, a3, a4, 
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := nz_iff.mp hz
     subst f0 f1 f2 f3 f4 f5
     exact ⟨by simp [lt6], by simp [val6]⟩
-  · have h8 : x8 = 1 := by rw [hbit, if_neg hz]
+  · have h8 : x8 = 1 := by rw [hbit, ite_eq_right hz]
     have f0 : x21 = x10 := by rw [hx21, hx9]; exact keep1 b0 h8
     have f1 : x22 = x12 := by rw [hx22, hx9]; exact keep1 b1 h8
     have f2 : x23 = x14 := by rw [hx23, hx9]; exact keep1 b2 h8

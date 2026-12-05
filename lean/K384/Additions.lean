@@ -7,10 +7,10 @@ namespace Certificate
 open WeierstrassCurve.Affine
 
 def point (x y : F p) (h : y ^ 2 = x ^ 3 + 7) : E.Point :=
-  .some (E.equation_iff_nonsingular.mp (equation.mpr h))
+  .some _ _ (E.equation_iff_nonsingular.mp (equation.mpr h))
 
 private theorem same {x y u v : F p} {h : E.Nonsingular x y} {k : E.Nonsingular u v}
-    (hx : x = u) (hy : y = v) : Point.some h = Point.some k := by
+    (hx : x = u) (hy : y = v) : Point.some _ _ h = Point.some _ _ k := by
   subst u; subst v; rfl
 
 private theorem fromSlope {x y u v X Y m : F p}
@@ -34,7 +34,7 @@ theorem double {x y X Y : F p} (m : F p)
     point x y h₁ + point x y h₁ = point X Y h₂ := by
   apply fromSlope (fun h => hn h.2) _ hx hy
   unfold slope
-  rw [if_pos rfl, if_neg hn]
+  rw [ite_eq_left rfl, ite_eq_right hn]
   exact (div_eq_iff (sub_ne_zero.mpr hn)).mpr hm
 
 theorem secant {x y u v X Y : F p} (m : F p)
@@ -44,7 +44,7 @@ theorem secant {x y u v X Y : F p} (m : F p)
     point x y h₁ + point u v h₂ = point X Y h₃ := by
   apply fromSlope (fun h => hn h.1) _ hx hy
   unfold slope
-  rw [if_neg hn]
+  rw [ite_eq_right hn]
   exact (div_eq_iff (sub_ne_zero.mpr hn)).mpr hm
 
 theorem vertical {x y u v : F p} {h₁ : y^2 = x^3+7} {h₂ : v^2 = u^3+7}

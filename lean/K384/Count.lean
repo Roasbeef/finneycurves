@@ -16,10 +16,10 @@ def pointEquiv (h6 : ((6 * b : ℤ) : ZMod r) ≠ 0) :
     (short r b).Point ≃ Option {xy : ZMod r × ZMod r // xy.2 ^ 2 = xy.1 ^ 3 + b} where
   toFun P := match P with
     | .zero => none
-    | .some (x := x) (y := y) h => some ⟨(x, y), equation.mp h.1⟩
+    | .some x y h => some ⟨(x, y), equation.mp h.1⟩
   invFun o := match o with
     | none => .zero
-    | some ⟨(_, _), h⟩ => .some (nonsingular h6 h)
+    | some ⟨(_, _), h⟩ => .some _ _ (nonsingular h6 h)
   left_inv := by rintro (_ | _) <;> rfl
   right_inv := by rintro (_ | ⟨⟨x, y⟩, h⟩) <;> rfl
 

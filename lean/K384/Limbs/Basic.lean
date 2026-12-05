@@ -65,17 +65,37 @@ theorem shl_shr (x : ℕ) : shl x 1 + W * shr x 63 = 2 * x := by
   simp only [shl, shr]
   omega
 
+theorem wneg_zero : wneg 0 = 0 := by
+  norm_num [wneg]
+
+theorem wneg_one : wneg 1 = 18446744073709551615 := by
+  norm_num [wneg]
+
+/-- `&` with the all-ones word keeps a word. -/
+theorem and_mask {z : ℕ} (hz : z < W) : z &&& 18446744073709551615 = z := by
+  have h := Nat.and_two_pow_sub_one_eq_mod z 64
+  rw [Nat.mod_eq_of_lt (by simpa using hz)] at h
+  simpa using h
+
+theorem xor_word {x y : ℕ} (hx : x < W) (hy : y < W) : x ^^^ y < W := by
+  simpa using Nat.xor_lt_two_pow (n := 64) (by simpa using hx) (by simpa using hy)
+
+theorem selA {x y : ℕ} : lxor x (land (wneg 0) (lxor x y)) = x := by
+  rw [wneg_zero]
+  simp only [lxor, land, Nat.zero_and, Nat.xor_zero]
+
+theorem selB {x y : ℕ} (hx : x < W) (hy : y < W) : lxor x (land (wneg 1) (lxor x y)) = y := by
+  rw [wneg_one]
+  unfold lxor land
+  rw [Nat.and_comm, and_mask (xor_word hx hy), ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+
 /-- The masked select `x ^ (-c & (x ^ y))` of the Go code picks `y` when the
 bit `c` is set and `x` otherwise. -/
 theorem select {x y c : ℕ} (hx : x < W) (hy : y < W) (hc : c ≤ 1) :
     lxor x (land (wneg c) (lxor x y)) = if c = 1 then y else x := by
-  have hxy : x ^^^ y < 2 ^ 64 := Nat.xor_lt_two_pow (by simpa using hx) (by simpa using hy)
-  interval_cases c
-  · simp [lxor, land, wneg]
-  · have : wneg 1 = 2 ^ 64 - 1 := by simp [wneg]
-    simp only [lxor, land, this, if_true]
-    rw [Nat.and_comm, Nat.and_two_pow_sub_one_eq_mod, Nat.mod_eq_of_lt hxy, ← Nat.xor_assoc,
-      Nat.xor_self, Nat.zero_xor]
+  rcases (show c = 0 ∨ c = 1 by omega) with rfl | rfl
+  · simpa using selA
+  · simpa using selB hx hy
 
 /-- The `|` of two bits. -/
 theorem lor_bit {a b : ℕ} (ha : a ≤ 1) (hb : b ≤ 1) :
@@ -94,7 +114,7 @@ theorem nonzero_bit {x : ℕ} (hx : x < W) :
       Nat.or_lt_two_pow (by simpa using hx) (by omega)
     have h1 : x ≤ x ||| (W - x) := Nat.left_le_or
     have h2 : W - x ≤ x ||| (W - x) := Nat.right_le_or
-    simp only [shr, lor, hn, h0, if_false]
+    simp only [shr, lor, hn, h0, ite_false]
     omega
 
 /-- The `|` of two words is zero exactly when both are, and it is a word. -/
@@ -114,11 +134,13 @@ theorem lor_word {x y : ℕ} (hx : x < W) (hy : y < W) :
 and gives zero otherwise. -/
 theorem keep {x c : ℕ} (hx : x < W) (hc : c ≤ 1) :
     land x (wneg c) = if c = 1 then x else 0 := by
-  interval_cases c
-  · simp [land, wneg]
-  · have : wneg 1 = 2 ^ 64 - 1 := by simp [wneg]
-    simp only [land, this, if_true]
-    rw [Nat.and_two_pow_sub_one_eq_mod, Nat.mod_eq_of_lt (by simpa using hx)]
+  rcases (show c = 0 ∨ c = 1 by omega) with rfl | rfl
+  · rw [wneg_zero]
+    unfold land
+    simp
+  · rw [wneg_one]
+    unfold land
+    simpa using and_mask hx
 
 /-! The facts that `limb_facts` derives from the equations of the bindings. -/
 
@@ -166,7 +188,7 @@ theorem sub_step {x y b d w : ℕ} (hd : d = subLo x y b) (hw : w = subBw x y b)
 end K384.Limbs
 
 namespace K384.Limbs.Tactic
-open Lean Elab Tactic Meta
+open Lean Elab Lean.Elab.Tactic Meta
 
 /-- Remove the equations `hx*` that `let_intros` produced and the equations
 `ex*` that `limb_facts` derived from them, which leaves the bounds. -/

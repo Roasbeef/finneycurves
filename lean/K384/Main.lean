@@ -69,8 +69,8 @@ private theorem cards :
     Nat.card (short p ChainE.b).Point = n ∧ Nat.card (short p ChainTwist.b).Point = 3 * m := by
   have hsum := card_add_card_neg (r := p) (b := ChainE.b) h6E (by decide)
   rw [show -ChainE.b = ChainTwist.b by decide] at hsum
-  haveI := finite_point (r := p) (b := ChainE.b) h6E
-  haveI := finite_point (r := p) (b := ChainTwist.b) h6T
+  have := finite_point (r := p) (b := ChainE.b) h6E
+  have := finite_point (r := p) (b := ChainTwist.b) h6T
   have hA : 0 < Nat.card (short p ChainE.b).Point := Nat.card_pos
   obtain ⟨a, ha⟩ : n ∣ Nat.card (short p ChainE.b).Point :=
     GE_order ▸ addOrderOf_dvd_natCard GE
@@ -82,7 +82,7 @@ private theorem cards :
   rw [ha] at hsum hA ⊢
   have ha3 : a < 3 := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have := Nat.mul_le_mul_left n hc
     omega
   interval_cases a
@@ -115,13 +115,13 @@ theorem generator_nonsingular : E.Nonsingular gx gy := by
   rw [generator_on_curve]
   simp [ChainE.b]
 
-def G : E.Point := .some generator_nonsingular
+def G : E.Point := .some _ _ generator_nonsingular
 
 theorem generator_ne_zero : G ≠ 0 := WeierstrassCurve.Affine.Point.some_ne_zero _
 
 theorem generator_order : addOrderOf G = n := by
   have key : ∀ (W : WeierstrassCurve.Affine (ZMod p)) (_ : short p ChainE.b = W)
-      (h : W.Nonsingular gx gy), addOrderOf (Point.some h) = n := by
+      (h : W.Nonsingular gx gy), addOrderOf (Point.some _ _ h) = n := by
     rintro W rfl h
     rw [← GE_order]
     congr 1
@@ -152,7 +152,7 @@ theorem twist_group_order : Nat.card Twist.Point = 3 * m := by
 of p modulo n, the least k for which n divides p ^ k - 1. This is the largest
 value an embedding degree can take. -/
 theorem embedding_degree : orderOf ((p : ℕ) : ZMod n) = n - 1 :=
-  orderOf_eq_of_pow_and_pow_div_prime (by decide) Embedding.order_pow
+  orderOf_eq_of_pow_and_pow_div_prime Embedding.order_pow
     (fun _ hq hd => Embedding.order_factors.test hq hd)
 
 end K384.Main
