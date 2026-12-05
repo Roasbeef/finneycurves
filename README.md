@@ -54,6 +54,20 @@ on the prime at all.
 [Which libsecp256k1 techniques carry over](docs/wiki/concepts/libsecp256k1-techniques.md)
 goes through each one, what it needs, and whether this repo implements it.
 
+## Key and signature sizes
+
+The Schnorr scheme is BIP340 moved to this curve, with SHA-384 in place of
+SHA-256. Every field element and scalar takes 48 bytes, so each object is one
+and a half times the size of its secp256k1 counterpart:
+
+| Object | secp384k1 | BIP340 on secp256k1 |
+|---|---:|---:|
+| Private key | 48 bytes | 32 bytes |
+| Public key (x-only) | 48 bytes | 32 bytes |
+| Signature (R.x followed by s) | 96 bytes | 64 bytes |
+
+The [Schnorr page](docs/wiki/implementation/schnorr.md) has the details.
+
 ## Layout
 
   * The root package is the optimized implementation: six saturated 64-bit
