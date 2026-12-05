@@ -288,6 +288,41 @@ func EmbeddingDegreeAbove(p, n *big.Int, limit int) bool {
 	return true
 }
 
+// IsPrimitiveRoot reports whether g has multiplicative order m - 1 modulo the
+// prime m, given the distinct primes that divide m - 1. It checks that the
+// list is complete, so a true result means the order is exactly m - 1. When g
+// is a field prime and m a curve order, that order is the embedding degree.
+func IsPrimitiveRoot(g, m *big.Int, primes []*big.Int) bool {
+	mm1 := new(big.Int).Sub(m, one)
+	base := new(big.Int).Mod(g, m)
+	if new(big.Int).Exp(base, mm1, m).Cmp(one) != 0 {
+		return false
+	}
+
+	rest := new(big.Int).Set(mm1)
+	for _, q := range primes {
+		if !q.ProbablyPrime(64) {
+			return false
+		}
+
+		e := new(big.Int).Quo(mm1, q)
+		if new(big.Int).Exp(base, e, m).Cmp(one) == 0 {
+			return false
+		}
+
+		// Divide out every power of q. A prime that doesn't divide m - 1
+		// at all makes the quotient above inexact and the list wrong.
+		if new(big.Int).Mod(rest, q).Sign() != 0 {
+			return false
+		}
+		for new(big.Int).Mod(rest, q).Sign() == 0 {
+			rest.Quo(rest, q)
+		}
+	}
+
+	return rest.Cmp(one) == 0
+}
+
 // CubeRoot returns the primitive cube root of unity (-1 + sqrt(-3))/2 modulo
 // the prime m = 1 mod 3. The other primitive root is its square, m - 1 - root.
 func CubeRoot(m *big.Int) *big.Int {

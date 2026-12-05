@@ -112,3 +112,42 @@ func TestSixOrdersCoverEveryTwist(t *testing.T) {
 		}
 	}
 }
+
+// TestIsPrimitiveRoot checks the order test against small cases, including
+// the ways a factor list can be wrong.
+func TestIsPrimitiveRoot(t *testing.T) {
+	ints := func(vs ...int64) []*big.Int {
+		out := make([]*big.Int, len(vs))
+		for i, v := range vs {
+			out[i] = new(big.Int).SetInt64(v)
+		}
+
+		return out
+	}
+
+	for _, tc := range []struct {
+		g, m   int64
+		primes []int64
+		want   bool
+	}{
+		// 3 generates the units modulo 7, and 2 has order 3.
+		{3, 7, []int64{2, 3}, true},
+		{2, 7, []int64{2, 3}, false},
+		// A list that misses a prime, holds a composite, or holds a
+		// prime that doesn't divide m - 1 is rejected.
+		{3, 7, []int64{2}, false},
+		{3, 7, []int64{6}, false},
+		{3, 7, []int64{2, 3, 5}, false},
+		// 2 generates the units modulo 101 = 2^2 * 5^2 + 1.
+		{2, 101, []int64{2, 5}, true},
+		{10, 101, []int64{2, 5}, false},
+	} {
+		got := IsPrimitiveRoot(
+			ints(tc.g)[0], ints(tc.m)[0], ints(tc.primes...),
+		)
+		if got != tc.want {
+			t.Errorf("IsPrimitiveRoot(%d, %d, %v) = %v, want %v",
+				tc.g, tc.m, tc.primes, got, tc.want)
+		}
+	}
+}

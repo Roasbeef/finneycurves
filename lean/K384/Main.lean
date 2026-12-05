@@ -1,6 +1,7 @@
 import K384.Group
 import K384.EllipticPrime
 import K384.MainPrimes
+import K384.MainEmbedding
 import K384.MainChainE
 import K384.MainChainTwist
 import K384.MainChainPartner
@@ -146,5 +147,12 @@ abbrev Twist : WeierstrassCurve.Affine (ZMod p) := ⟨0, 0, 0, 0, -7⟩
 theorem twist_group_order : Nat.card Twist.Point = 3 * m := by
   have h := cards.2
   rwa [show short p ChainTwist.b = Twist by simp [short, ChainTwist.b]] at h
+
+/-- The embedding degree of the curve is n - 1. It is the multiplicative order
+of p modulo n, the least k for which n divides p ^ k - 1. This is the largest
+value an embedding degree can take. -/
+theorem embedding_degree : orderOf ((p : ℕ) : ZMod n) = n - 1 :=
+  orderOf_eq_of_pow_and_pow_div_prime (by decide) Embedding.order_pow
+    (fun _ hq hd => Embedding.order_factors.test hq hd)
 
 end K384.Main

@@ -415,6 +415,27 @@ func verify() {
 			k384.EmbeddingDegreeAbove(p, n, 100000))
 	}
 
+	// The exact embedding degree of the main curve. The factorization of
+	// n - 1 came from GMP-ECM, and it shows that p is a primitive root
+	// modulo n.
+	var nm1 []*big.Int
+	for _, q := range []string{
+		"2", "3", "167", "41659816547",
+		"183754352803275497638628622673",
+		"642104387956438100322252792068265028447413169676402686388923" +
+			"165947313961",
+	} {
+		v, _ := new(big.Int).SetString(q, 10)
+		nm1 = append(nm1, v)
+	}
+	check("twist-optimal b=7: embedding degree is n - 1",
+		k384.IsPrimitiveRoot(
+			prime(384, 0, 225114369),
+			hex("fffffffffffffffffffffffffffffffffffffffffffffffe267ad6b9"+
+				"071c17330362ea374cbd1d5136432c91592e0c71"),
+			nm1,
+		))
+
 	if fail {
 		os.Exit(1)
 	}

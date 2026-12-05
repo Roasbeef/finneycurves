@@ -55,6 +55,21 @@ koblitz(c, b, gx, n, h, hbits, beta, lam, A, B) =
   print("main curve (c = 225114369, b = 7): ok");
 }
 
+\\ Embedding degree of the main curve: the order of p modulo n. PARI does not
+\\ factor n - 1 on its own, so the factorization is given. GMP-ECM found the
+\\ three large primes. The order equals n - 1 when p^((n-1)/q) != 1 for each
+\\ prime q dividing n - 1.
+{
+  my(p = 2^384 - 225114369,
+     n = 0xfffffffffffffffffffffffffffffffffffffffffffffffe267ad6b9071c17330362ea374cbd1d5136432c91592e0c71,
+     qs = [2, 3, 167, 41659816547, 183754352803275497638628622673,
+           642104387956438100322252792068265028447413169676402686388923165947313961]);
+  check(vector(#qs,i,isprime(qs[i])));
+  check([n-1 == 2^4*3*167*qs[4]*qs[5]*qs[6], Mod(p,n)^(n-1) == 1]);
+  check(vector(#qs,i,Mod(p,n)^((n-1)/qs[i]) != 1));
+  print("main curve embedding degree = n - 1: ok");
+}
+
 \\ Smallest c with b = 7.
 {
   koblitz(464289, 7, 1,

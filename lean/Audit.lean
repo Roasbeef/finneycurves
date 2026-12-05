@@ -48,3 +48,4 @@ import K384
 #print axioms K384.Main.group_order
 #print axioms K384.Main.cofactor_one
 #print axioms K384.Main.twist_group_order
+#print axioms K384.Main.embedding_degree
