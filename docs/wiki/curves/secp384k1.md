@@ -1,8 +1,8 @@
 ---
 title: secp384k1 (main curve)
 type: curve
-updated: 2026-12-06
-sources: [cmd/k384/main.go, docs/raw/data]
+updated: 2026-12-05
+sources: [cmd/k384/main.go, lean/K384/Main.lean, verify.gp, docs/raw/data]
 ---
 
 # secp384k1 (main curve)
@@ -63,10 +63,13 @@ four limbs for that reason.
 | Group order | n, cofactor 1 | proven in Lean. Also [CM orders](../concepts/cm-order-computation.md) plus a point of order n, and a Hasse-interval check in `verify.gp` |
 | p mod 4, p mod 3 | 3, 1 | arithmetic |
 | Twist order | 3 × P383 | `k384 verify` and `verify.gp`. Lean proves the order is `3·m` but not that `m` is prime |
-| Embedding degree | above 100,000 | `k384 verify` |
+| Embedding degree | n − 1, the maximum | proven in Lean ([Lean proofs](../verification/lean-proofs.md)), checked by `k384 verify` and `verify.gp` |
 | GLV split halves | below 2¹⁹² | proven in Lean, for exact rounding and for the reciprocal rounding the Go code uses |
 | 2-cycle partner | `y² = x³ + 5` over F_n | `k384 params` ([2-cycles](../concepts/two-cycle.md)) |
 
-The exact embedding degree is still unknown, because it needs the
-factorization of `n − 1`, which PARI/GP didn't find in 25 minutes. See
-[open questions](../open-questions.md).
+The embedding degree is the order of `p` modulo `n`, so it divides `n − 1`.
+Here it equals `n − 1`: `p` is a primitive root modulo `n`. Showing that
+needed the factorization of `n − 1`, which GMP-ECM found after PARI/GP's
+`factor` didn't. A pairing would map the curve into a field whose elements
+take more than 2³⁹² bits to write down, so the MOV and Frey-Rück reductions
+don't apply.

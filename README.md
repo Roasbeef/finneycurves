@@ -30,7 +30,8 @@ The selection rule has no tunable number in it. Search `p = 2³⁸⁴ − c` in
 increasing order of `c`, and require `p` prime, `p ≡ 7 (mod 12)`,
 `y² = x³ + 7` to have a 384-bit prime order, and the quadratic twist to have
 order 3 times a prime, which is the best any such curve can reach. The first
-hit is `c = 225,114,369`. The [curve page](docs/wiki/curves/secp384k1.md) has
+hit is `c = 225,114,369`. Its embedding degree is `n − 1`, the largest
+possible. The [curve page](docs/wiki/curves/secp384k1.md) has
 the full parameter set, and [selection rules](docs/wiki/concepts/selection-rules.md)
 covers the three other candidates we looked at:
 
@@ -41,6 +42,7 @@ covers the three other candidates we looked at:
 | Quadratic twist order | 3 × P383 | 9 × P381 | 3 × P383 | 160,329 × P367 |
 | Group order proven in Lean | yes | no | no | yes |
 | GLV split bound proven in Lean | yes | yes | yes | no |
+| Field and scalar limb arithmetic proven in Lean, for a model extracted from the Go | yes | no | no | no |
 
 ## Does it keep GLV and the libsecp256k1 tricks?
 
@@ -76,10 +78,15 @@ The [Schnorr page](docs/wiki/implementation/schnorr.md) has the details.
   * `curvesearch/` and `cmd/k384` are the `math/big` research tools: the prime
     search, parameter derivation, a verifier for every published constant,
     and a generator for the Lean GLV proofs.
+  * `limbmodel/` extracts the straight-line limb code of `field.go` and
+    `scalar.go` into Lean definitions.
   * `lean/` holds Lean 4 proofs: that the main curve has exactly `n` points
-    with `p` and `n` prime, that the GLV split the Go code computes stays
-    below 2¹⁹², a full group-order proof for the first candidate, and
-    field-reduction + GLV proofs for the other two.
+    with `p` and `n` prime, that its embedding degree is `n − 1`, that the
+    GLV split the Go code computes stays below 2¹⁹², that the extracted
+    field and scalar limb code returns the right residues
+    ([limb proofs](docs/wiki/verification/limb-proofs.md)), a full
+    group-order proof for the first candidate, and field-reduction + GLV
+    proofs for the other two.
   * `docs/` is the knowledge base. Start with the
     [overview](docs/wiki/overview.md). [docs/index.md](docs/index.md) lists every
     page, `docs/wiki/` holds the pages, `docs/raw/` holds the sources they
@@ -122,9 +129,12 @@ go run ./cmd/k384 search -to 1000000
 go test ./...
 go test -run xxx -bench . .
 
+# Regenerate the Lean model of the limb code. A test fails if it is stale.
+go run ./cmd/k384 limbs > lean/K384/Limbs/Gen.lean
+
 # Lean proofs. The first command fetches prebuilt mathlib files.
 cd lean
-lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic Mathlib.NumberTheory.LegendreSymbol.ZModChar
+lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic Mathlib.NumberTheory.LegendreSymbol.ZModChar Mathlib.Tactic
 lake build
 lake env lean Audit.lean
 cd ..

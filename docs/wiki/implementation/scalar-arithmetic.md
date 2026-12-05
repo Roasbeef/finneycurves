@@ -1,8 +1,8 @@
 ---
 title: Scalar arithmetic
 type: implementation
-updated: 2026-12-06
-sources: [scalar.go, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md]
+updated: 2026-12-05
+sources: [scalar.go, lean/K384/Limbs/Scalar.lean, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md]
 ---
 
 # Scalar arithmetic
@@ -67,3 +67,8 @@ afterwards. The [second review](../sources/second-review.md) ran 2 million
 structured products through it against `math/big`, unreduced operands
 included, without re-deriving its bounds, which are in the comments of
 `reduceWide` and the table above.
+
+Lean has since proven the reduction for every 768-bit input, along with
+`Mul`, `Square`, `Add`, `Negate` and `Sub`, for a model extracted from this
+file ([limb proofs](../verification/limb-proofs.md)). The proof re-derives
+the carry bounds, and every carry the code drops is shown to be zero.

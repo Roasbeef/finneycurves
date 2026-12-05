@@ -1,7 +1,7 @@
 ---
 title: Overview
 type: overview
-updated: 2026-12-06
+updated: 2026-12-05
 sources: [docs/raw/2026-12-04-k384-writeup.md, docs/raw/data, cmd/k384/main.go]
 ---
 
@@ -50,8 +50,11 @@ Go's experimental SIMD package did and didn't buy is on the
 What's been checked, and by what, is on the
 [verification status](verification/status.md) page. What hasn't been done is
 on [open questions](open-questions.md). The short version: the main curve's
-group order and both primes are proven in Lean, the limb code is tied to
-that by differential tests, the curve has had no outside cryptographic
+group order and both primes are proven in Lean, the field and scalar limb
+code is proven correct for a model extracted from the Go
+([limb proofs](verification/limb-proofs.md)) and the rest of the limb code is
+tied to the mathematics by differential tests, the curve has had no outside
+cryptographic
 review, and the signing path is written to be constant time but hasn't been
 measured.
 

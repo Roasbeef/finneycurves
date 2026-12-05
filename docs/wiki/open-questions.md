@@ -1,8 +1,8 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-06
-sources: [docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md, verify.gp, lean/K384/Main.lean]
+updated: 2026-12-05
+sources: [lean/K384/Limbs/Scalar.lean, limbmodel/limbmodel.go, docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md, verify.gp, lean/K384/Main.lean]
 ---
 
 # Open questions
@@ -13,10 +13,14 @@ where the answer lives.
 
 ## Verification gaps
 
-**The limb code isn't formally tied to the proofs.** Lean proves facts about
-the integers and the curve. The Go arithmetic is connected to them by
-differential tests against `math/big` and by review, not by proof. See
-[Lean proofs](verification/lean-proofs.md).
+**Most of the limb code isn't formally tied to the proofs.** Lean proves the
+field and scalar arithmetic correct, for a model that a Go program extracts
+from the source ([limb proofs](verification/limb-proofs.md)). Two gaps
+remain. The extractor is tested and not verified, and it ignores aliasing.
+And the inverse, the square root, the group law, the multiplication
+algorithms and Schnorr are connected to the mathematics only by differential
+tests against `math/big` and by review. Goose and Perennial could close
+both, at the cost of a toolchain change and a proof per function.
 
 **The constant-time claim is unmeasured.** The signing path is written
 without secret-dependent branches or memory addresses, and the
@@ -24,10 +28,6 @@ without secret-dependent branches or memory addresses, and the
 of either build. Nobody has run a leak test such as dudect on it, or looked
 at another architecture. See
 [constant-time signing](implementation/constant-time.md).
-
-**The exact embedding degree.** The tools check that it exceeds 100,000. The
-exact value needs the factorization of `n − 1`, and PARI/GP didn't find it
-in 25 minutes. `p − 1` and `m − 1` factor in seconds.
 
 **Group-order proofs for the other two `n < p` curves.** The
 [main curve's Lean proof](verification/lean-proofs.md) would carry over to
@@ -113,3 +113,5 @@ weigh it differently.
 | Constant time | signing path written, unmeasured | [constant-time signing](implementation/constant-time.md) |
 | safegcd | done, both forms | [modular inversion](implementation/inversion.md) |
 | A signature scheme | BIP340-shaped Schnorr | [Schnorr](implementation/schnorr.md) |
+| The exact embedding degree | `n − 1`, proven in Lean once GMP-ECM factored `n − 1` | [Lean proofs](verification/lean-proofs.md) |
+| Tie the limb code to the proofs | done for 19 field and scalar functions, through an extracted model | [limb proofs](verification/limb-proofs.md) |

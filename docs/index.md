@@ -40,7 +40,8 @@ of changes is in [log.md](log.md).
 ## Verification
 
 - [Verification status](wiki/verification/status.md): which claim is checked by Go, Lean or PARI/GP, and what was actually run.
-- [Lean proofs](wiki/verification/lean-proofs.md): what the Lean project proves for each curve, including the main curve's group order, and how to run it.
+- [Lean proofs](wiki/verification/lean-proofs.md): what the Lean project proves for each curve, including the main curve's group order and embedding degree, and how to run it.
+- [Lean proofs of the limb arithmetic](wiki/verification/limb-proofs.md): the model extracted from the Go, the nineteen theorems about field and scalar code, what they rest on, and the Goose trial.
 
 ## Sources
 

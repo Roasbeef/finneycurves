@@ -1,8 +1,8 @@
 ---
 title: Verification status
 type: verification
-updated: 2026-12-06
-sources: [docs/raw/2026-12-06-second-review.md, lean/K384/Main.lean, lean/K384/SplitReciprocal.lean, cmd/k384/main.go, secp384k1_test.go, lean/Audit.lean, verify.gp, docs/raw/2026-12-05-implementation-review.md]
+updated: 2026-12-05
+sources: [docs/raw/2026-12-06-second-review.md, lean/K384/Limbs/Field.lean, lean/K384/Limbs/Scalar.lean, limbmodel_test.go, lean/K384/Main.lean, lean/K384/SplitReciprocal.lean, cmd/k384/main.go, secp384k1_test.go, lean/Audit.lean, verify.gp, docs/raw/2026-12-05-implementation-review.md]
 ---
 
 # Verification status
@@ -21,7 +21,9 @@ rests on which.
 | Main curve: m is a 383-bit prime | probabilistic | no | proven (`isprime`) |
 | Main curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | checked |
 | Main curve: the split as the Go code computes it stays below 2¹⁹² | tested | **proven** | no |
-| Main curve: limb arithmetic matches `math/big` | differential tests | no | no |
+| Main curve: embedding degree is n − 1 | checked, given the factors of n − 1 | **proven** | checked, given the factors of n − 1 |
+| Main curve: field and scalar limb arithmetic (19 functions) returns the right residues | differential tests | **proven**, for a model extracted from the Go | no |
+| Main curve: the rest of the limb code matches `math/big` | differential tests | no | no |
 | b = 11 curve: p, n prime, group order, twist | as the Go column above | no | as the PARI column above |
 | b = 11 curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | checked |
 | Smallest-c: p, n prime, group order, twist = 9 × P381 | as the Go column above | no | as the PARI column above |
@@ -49,7 +51,10 @@ that `p` and `n` are prime, this part is exact.
 mismatch.
 
 "Proven" in the Lean column means a theorem covered by `lean/Audit.lean`.
-See [Lean proofs](lean-proofs.md). In the PARI column it means `isprime`,
+See [Lean proofs](lean-proofs.md). "Proven, for a model extracted from the
+Go" means the theorems are about Lean definitions that a Go program
+generates from the source, and the step from source to definitions is tested
+and not proven ([limb proofs](limb-proofs.md)). In the PARI column it means `isprime`,
 which runs APR-CL or ECPP and returns a proven answer, though the proof
 isn't written out as a certificate anyone else can check.
 
@@ -64,13 +69,14 @@ Eight random points are killed by the claimed order `N`, at least one isn't
 killed by `N/q` for the large prime `q` dividing `N`, and `N` is the only
 multiple of `q` in the Hasse interval. So the group order is `N`.
 
-## What was actually run on 2026-12-06
+## What was actually run on 2026-12-05
 
 `go test ./...` passes, with and without `GOEXPERIMENT=simd`.
-`go run ./cmd/k384 verify` passes all 26 checks. `gp -fq verify.gp`
-(PARI/GP 2.19.1) passes for all four curves. The Lean project builds on
-Lean 4.26.0 with mathlib v4.26.0 (1,922 jobs), and the audit's 42 lines show
-only `propext`, `Classical.choice` and `Quot.sound`, with no `sorryAx`.
+`go run ./cmd/k384 verify` passes all 27 checks. `gp -fq verify.gp`
+(PARI/GP 2.19.1) passes for all four curves and for the embedding degree.
+The Lean project builds on Lean 4.26.0 with mathlib v4.26.0 (3,107 jobs),
+and the audit's 62 lines show only `propext`, `Classical.choice` and
+`Quot.sound`, with no `sorryAx`.
 
 ## The reviews
 

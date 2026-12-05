@@ -1,8 +1,8 @@
 ---
 title: Field arithmetic
 type: implementation
-updated: 2026-12-06
-sources: [field.go, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md]
+updated: 2026-12-05
+sources: [field.go, lean/K384/Limbs/Field.lean, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md]
 ---
 
 # Field arithmetic
@@ -58,7 +58,9 @@ chains (`reduce`). The constant has 28 bits, so the carry out of that fold is be
 2²⁹, and folding it once more is a single multiply into the low limb
 (`foldCarry`). A last carry out of that second fold can only happen when the
 value has wrapped to something tiny, so adding the constant one more time
-can't overflow.
+can't overflow. That holds when `(c + 1)·225114369 ≤ 2⁶⁴` for an overflow
+`c`, which is the bound the Lean proof of `foldCarry` uses
+([limb proofs](../verification/limb-proofs.md)).
 
 ## Weak reduction
 
@@ -114,3 +116,7 @@ input. The [independent review](../sources/implementation-review.md) derived
 the carry bounds by hand for the earlier prime and the earlier,
 multiply-accumulate form of the product. The two-chain form was reviewed
 separately ([verification status](../verification/status.md)).
+
+`Mul`, `Square`, `Add`, `Sub`, `Negate`, `MulInt` and `Normalize` are also
+proven in Lean to return the right residue modulo `p`, for a model extracted
+from this file ([limb proofs](../verification/limb-proofs.md)).

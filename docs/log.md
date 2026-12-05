@@ -126,3 +126,34 @@ Pages: open-questions.
 Checked links, index coverage and inbound links for all 27 wiki pages.
 Re-ran `go test ./...` in both builds, `k384 verify`, `gp -fq verify.gp`,
 and the Lean build and audit.
+
+## [2026-12-05] query | What is the exact embedding degree?
+
+GMP-ECM factored `n − 1` after PARI/GP's `factor` didn't finish. The order
+of `p` modulo `n` is `n − 1`. Checked in `k384 verify` and `verify.gp` with
+the factor list given, and proven in Lean (`K384.Main.embedding_degree`,
+with Lucas-Pratt certificates for the factors in `MainEmbedding.lean`).
+Pages: curves/secp384k1, verification/lean-proofs, verification/status,
+open-questions.
+
+## [2026-12-05] query | Can the limb code be proven in Lean?
+
+Added `limbmodel`, which extracts nineteen straight-line functions of
+`field.go` and `scalar.go` into Lean definitions, and `lean/K384/Limbs`,
+which proves each returns the right residue. Two Go tests tie the model to
+the source. The proof of `foldCarry` showed its documented precondition was
+too weak at the edge (no caller was affected), and the comment is fixed.
+Tried Goose from Perennial on the package: it translates all but eleven
+statements, and linking it would need a toolchain change and a proof per
+function. The README also gained a table of key and signature sizes.
+Pages: verification/limb-proofs (new), verification/lean-proofs,
+verification/status, open-questions, overview,
+implementation/field-arithmetic, implementation/scalar-arithmetic.
+
+## [2026-12-05] lint | After the limb proofs
+
+Checked links, index coverage and inbound links for all 28 wiki pages.
+Re-ran `go test ./...` in both builds, `k384 verify`, `gp -fq verify.gp`,
+and the Lean build and audit. The three entries above carry the date they
+were written on; the entries dated 2026-12-06 before them were written
+earlier.

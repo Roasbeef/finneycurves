@@ -1,16 +1,17 @@
 ---
 title: Lean proofs
 type: verification
-updated: 2026-12-06
-sources: [lean/K384.lean, lean/Audit.lean, lean/K384/Primes.lean, lean/K384/Multiple.lean, lean/K384/Group.lean, lean/K384/Preferred.lean, lean/K384/TwistOptimalB7.lean, lean/K384/TwistOptimal.lean, docs/raw/2026-12-04-k384-lean-readme.md, cmd/k384/lean.go]
+updated: 2026-12-05
+sources: [lean/K384.lean, lean/K384/Main.lean, lean/K384/MainEmbedding.lean, lean/Audit.lean, lean/K384/Primes.lean, lean/K384/Multiple.lean, lean/K384/Group.lean, lean/K384/Preferred.lean, lean/K384/TwistOptimalB7.lean, lean/K384/TwistOptimal.lean, docs/raw/2026-12-04-k384-lean-readme.md, cmd/k384/lean.go]
 ---
 
 # Lean proofs
 
 The `lean/` directory is a Lean 4 project pinned to Lean 4.26.0 and mathlib
-v4.26.0. It has three groups of proofs: a group-order proof for the
-Lean-certified curve, GLV proofs for the other three curves, and a
-group-order proof and a proof about the Go split for the main curve.
+v4.26.0. It has four groups of proofs: a group-order proof for the
+Lean-certified curve, GLV proofs for the other three curves, a group-order
+proof and a proof about the Go split for the main curve, and proofs about
+the 64-bit limb code, which have [their own page](limb-proofs.md).
 
 ## The full proof, for one curve
 
@@ -88,12 +89,12 @@ the evidence that the template is faithful.
 
 ```sh
 cd lean
-lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic Mathlib.NumberTheory.LegendreSymbol.ZModChar
+lake exe cache get Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point Mathlib.NumberTheory.LucasPrimality Mathlib.Tactic.ReduceModChar Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic Mathlib.NumberTheory.LegendreSymbol.ZModChar Mathlib.Tactic
 lake build
 lake env lean Audit.lean
 ```
 
-The audit lists the axioms each theorem depends on. On 2026-12-06 all 42
+The audit lists the axioms each theorem depends on. On 2026-12-05 all 62
 lines showed only `propext`, `Classical.choice` and `Quot.sound`, or fewer.
 No file contains `sorry`, `native_decide` or an `axiom` declaration.
 
@@ -108,6 +109,7 @@ No file contains `sorry`, `native_decide` or an `axiom` declaration.
 | `group_order` | the curve has exactly `n` points |
 | `cofactor_one` | the cofactor is 1 |
 | `twist_group_order` | `y² = x³ − 7` has exactly `3·m` points, with `m = (2p + 2 − n)/3` |
+| `embedding_degree` | the order of `p` modulo `n` is `n − 1` |
 
 The proof for the [Lean-certified curve](../curves/lean-certified.md) needs
 `n > p`, which fails here. This one goes a different way, and never uses
@@ -143,8 +145,25 @@ have `3m − n` points, and the twist point's order, which divides `m`, would
 have to divide `gcd(m, n) = 1`. So the order is `n` and the twist has `3m`.
 The primality of `m` isn't needed and isn't proven.
 
-`scripts/gen_main.py` regenerates the certificate for `p` and the three
-chains. It needs PARI/GP.
+**The embedding degree.** The embedding degree is the multiplicative order
+of `p` modulo `n`. It divides `n − 1`, and `embedding_degree` proves it
+equals `n − 1`, the largest value possible. The proof needs the complete
+factorization of `n − 1`:
+
+```text
+n − 1 = 2⁴ · 3 · 167 · 41659816547 · 183754352803275497638628622673
+        · 642104387956438100322252792068265028447413169676402686388923165947313961
+```
+
+PARI/GP's `factor` didn't finish on the 112-digit cofactor. GMP-ECM split it
+in seconds. `MainEmbedding.lean` carries a Lucas-Pratt certificate for each
+prime factor, and the theorem checks that `p^(n−1) = 1` and
+`p^((n−1)/q) ≠ 1` modulo `n` for each prime `q`. With the factorization
+known, `n` could now also get a direct Lucas-Pratt certificate. The
+elliptic-curve proof above was written before it was, and it stays.
+
+`scripts/gen_main.py` regenerates the certificate for `p`, the three chains
+and the embedding-degree file. It needs PARI/GP.
 
 ## The main curve: the split the Go code computes
 
@@ -163,9 +182,11 @@ not proven.
 
 ## What's still not formalized
 
-The limb arithmetic itself. The Lean proofs are about the integers and the
-curve, and the Go code is tied to them by differential tests against
-`math/big`. Group-order proofs for the
+The limb code outside the nineteen functions on the
+[limb proofs](limb-proofs.md) page: the inverse, the square root, the group
+law, the multiplication algorithms and Schnorr are tied to the mathematics
+by differential tests against `math/big`. The limb proofs themselves rest on
+an extractor that Lean doesn't check. Group-order proofs for the
 [smallest-c](../curves/smallest-c.md) and
 [b = 11](../curves/twist-optimal-b11.md) curves would follow the main
 curve's route with new generated files, and haven't been done.
