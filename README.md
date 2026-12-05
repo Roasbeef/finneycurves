@@ -16,8 +16,9 @@ The repo has four parts:
   * `README.md` (this file) records the parameters, the search that produced
     them, and what has been verified and how.
   * `curvesearch/` and `cmd/k384` are the `math/big` research tools: the prime
-    search, parameter derivation, and a verifier for every published constant.
-  * The root package is the optimized implementation for the preferred curve.
+    search, parameter derivation, and a verifier for the published group
+    orders, twists and GLV constants.
+  * The root package is the optimized implementation of the main curve.
   * `lean/` holds Lean 4 proofs: a full group-order proof for one candidate,
     and field-reduction + GLV proofs for the other three.
 
@@ -26,68 +27,53 @@ The repo has four parts:
 We ended up with four curves, each first under a different rule. All four
 have a 384-bit prime group order with cofactor one, and all four admit GLV.
 
-| | Preferred | Twist-optimal, b = 7 | Twist-optimal, any b | Lean-certified |
+| | **Main: twist-optimal, b = 7** | Smallest c, b = 7 | Twist-optimal, any b | Lean-certified |
 |---|---:|---:|---:|---:|
-| Field prime p | 2³⁸⁴ − 464,289 | 2³⁸⁴ − 225,114,369 | 2³⁸⁴ − 3,474,933 | 2³⁸⁴ − 2¹⁹² − 7,036,553 |
+| Field prime p | 2³⁸⁴ − 225,114,369 | 2³⁸⁴ − 464,289 | 2³⁸⁴ − 3,474,933 | 2³⁸⁴ − 2¹⁹² − 7,036,553 |
 | Curve constant b | 7 | 7 | 11 | 7 |
 | Generator x | 1 | 1 | 2 | 1 |
 | p mod 4 | 3 | 3 | 3 | 3 |
 | Group order n | prime, n < p | prime, n < p | prime, n < p | prime, p < n < 2³⁸⁴ |
-| Quadratic twist order | 9 × P381 | 3 × P383 | 3 × P383 | 160,329 × P367 |
-| Field fold constant | 19 bits | 28 bits | 22 bits | needs two terms |
+| Quadratic twist order | 3 × P383 | 9 × P381 | 3 × P383 | 160,329 × P367 |
+| Field fold constant | 28 bits | 19 bits | 22 bits | needs two terms |
 | Group order proven in Lean | no | no | no | yes |
 | GLV split bound proven in Lean | yes | yes | yes | no |
 
-`P381` means a 381-bit prime. The preferred curve is the one the Go package
-implements today. The `b = 7` twist-optimal curve turned up late in the
-search and is arguably the better pick, see below.
+`P383` means a 383-bit prime. The first column is the curve the Go package
+implements, and the one we mean by secp384k1 from here on. The second column
+was the preferred candidate in the original write-up, until the wider search
+turned up the first.
 
-**Preferred: p = 2³⁸⁴ − 464,289, b = 7.** Search `p = 2³⁸⁴ − c` in increasing
-order of `c`. Require `p` prime, `p ≡ 7 (mod 12)`, the curve `y² = x³ + 7` to
-have a 384-bit prime order, and the quadratic twist to be a prime times a
-cofactor of at most 9. The first hit is `c = 464,289`. Before it, `c = 170,937`
-and `c = 308,133` pass everything except the twist test. The curve keeps
-Bitcoin's exact equation and its `G = (1, √8)` style of generator, and the fold
-constant fits in 19 bits.
+**Main curve: p = 2³⁸⁴ − 225,114,369, b = 7.** Search `p = 2³⁸⁴ − c` in
+increasing order of `c`. Require `p` prime, `p ≡ 7 (mod 12)`, the curve
+`y² = x³ + 7` to have a 384-bit prime order, and the quadratic twist to have
+the best order any of these curves can reach, which is 3 times a prime (see
+below). The first hit is `c = 225,114,369`. The curve keeps Bitcoin's exact
+equation and its `G = (1, √8)` style of generator, square roots are a single
+exponentiation, and the selection rule has no tunable number in it. The fold
+constant has 28 bits, which fits a single word with room to spare, so field
+arithmetic costs the same as it would with a smaller constant.
 
-**Twist-optimal with b = 7: p = 2³⁸⁴ − 225,114,369.** Keep every requirement
-of the preferred rule, and replace the "cofactor at most 9" cutoff with the
-best twist any of these curves can have, which is 3 times a prime (see
-below). The first hit is `c = 225,114,369`. This curve keeps Bitcoin's
-equation and `G = (1, √8)`, has `p ≡ 3 (mod 4)`, and its selection rule has no
-tunable number in it. The fold constant grows from 19 to 28 bits, which still
-fits a single word with room to spare, so the field arithmetic costs the
-same. One small difference: `2³⁸⁴ − n` has 193 bits here instead of 191, so
-the scalar reduction constant takes four limbs instead of three.
+**Smallest c with b = 7: p = 2³⁸⁴ − 464,289.** The same search with a looser
+twist requirement, a prime times a cofactor of at most 9, stops much earlier,
+at `c = 464,289`. Before it, `c = 170,937` and `c = 308,133` pass everything
+except the twist test. This was the original preferred candidate. Its fold
+constant is 19 bits and `2³⁸⁴ − n` has 191 bits (193 for the main curve), but
+neither changes the cost of anything measurably, and the cutoff of 9 is a
+judgment call that the main curve's rule doesn't need.
 
-**Twist-optimal with any b: p = 2³⁸⁴ − 3,474,933, b = 11.** Drop the requirement that
-`b = 7`, and tighten the twist requirement to the best value any of these
-curves can reach, which is 3 times a prime (see below). The first hit is
-`c = 3,474,933`, where the smallest `b` with a prime-order curve is 11. This
-rule has no tunable cutoff in it, which makes it the more rigid of the two.
-The cost is that the equation no longer matches Bitcoin's.
+**Twist-optimal with any b: p = 2³⁸⁴ − 3,474,933, b = 11.** Keep the optimal
+twist but drop the requirement that `b = 7`, taking the smallest `b` that
+gives a prime order instead. The first hit comes much earlier, at
+`c = 3,474,933` with `b = 11`. The cost is that the equation no longer
+matches Bitcoin's.
 
 **Lean-certified: p = 2³⁸⁴ − 2¹⁹² − 7,036,553, b = 7.** This was the first
 candidate, picked so that a short machine-checked proof of the group order
 exists. Its field reduction is slower and its twist is weaker, so it stays
 around as the fully proven reference point, not as something to implement.
 
-### Preferred parameters
-
-```text
-p      = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8ea5f
-n      = 0xffffffffffffffffffffffffffffffffffffffffffffffffb9507b9c95e5c43bdca695014908513bac3f5f316d7b5103
-b      = 7
-Gx     = 0x1
-Gy     = 0x780cf10c3a57e27b19da8946b2457d4df492b8adddb4b85bbc107f79a0a868aecaaef47fbf9ccd47978f91edfaff17f5
-beta   = 0x114bc6c1ab890315fab6e837fe1ec8a83f710d4d0a65dfb956f78f76e045481fc8fa88ce1d17ada6c968b2e31433f4e7
-lambda = 0x1b6be8e4d61f4a7aa9344b2feb94c649a703326b78a7d6a79548a9be408d99259c8ad2e47e3db7e2018eedfd8bb9ffc7
-```
-
-`beta` is a field element modulo `p`, and `lambda` is a scalar modulo `n`. The
-map `(x, y) → (beta·x, y)` equals multiplication by `lambda`.
-
-### Twist-optimal parameters, b = 7
+### Main curve parameters
 
 ```text
 p      = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff29506ff
@@ -99,7 +85,22 @@ beta   = 0x7096eccefa2057c85292100cf31e330d82ba2e5a7fa3ed0d44a178f27282f01b4b1ac
 lambda = 0x1ed8c9e3ee45b84875020eea10bab47a8688231ff136628392fcfbfe630b58519d3a4d5bd879c1d4c5c7f45bb95b0608
 ```
 
-### Twist-optimal parameters, b = 11
+`beta` is a field element modulo `p`, and `lambda` is a scalar modulo `n`. The
+map `(x, y) → (beta·x, y)` equals multiplication by `lambda`.
+
+### Smallest-c parameters (p = 2³⁸⁴ − 464,289)
+
+```text
+p      = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8ea5f
+n      = 0xffffffffffffffffffffffffffffffffffffffffffffffffb9507b9c95e5c43bdca695014908513bac3f5f316d7b5103
+b      = 7
+Gx     = 0x1
+Gy     = 0x780cf10c3a57e27b19da8946b2457d4df492b8adddb4b85bbc107f79a0a868aecaaef47fbf9ccd47978f91edfaff17f5
+beta   = 0x114bc6c1ab890315fab6e837fe1ec8a83f710d4d0a65dfb956f78f76e045481fc8fa88ce1d17ada6c968b2e31433f4e7
+lambda = 0x1b6be8e4d61f4a7aa9344b2feb94c649a703326b78a7d6a79548a9be408d99259c8ad2e47e3db7e2018eedfd8bb9ffc7
+```
+
+### Twist-optimal parameters, b = 11 (p = 2³⁸⁴ − 3,474,933)
 
 ```text
 p      = 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcafa0b
@@ -132,7 +133,8 @@ With that in hand, the findings are:
 **Every one of these curves has GLV, so GLV can't pick the prime.** The
 endomorphism exists for any `p ≡ 1 (mod 3)`, and the split quality is the same
 everywhere: the reduced lattice basis always has determinant `n`, and the
-worst-case half is at most `√n < 2¹⁹²`. So "best prime for GLV" really comes
+worst-case half is at most `√n`, which is below 2¹⁹² whenever `n` fits in 384
+bits. So "best prime for GLV" really comes
 down to the other properties: the size of the fold constant, `p mod 4`, the
 twist, and whether `b = 7` is kept.
 
@@ -147,11 +149,12 @@ factors, and 3 is the smallest small-factor part seen (404 times).
 
 **`c = 464,289` is confirmed as the first hit under the original rule.** For
 all `c` up to 10⁸ it's also the only `b = 7`, `p ≡ 3 (mod 4)` curve with a
-384-bit prime order and a twist of the form prime times at most 9.
+384-bit prime order and a twist of the form prime times at most 9. Its twist
+cofactor is 9, not the optimal 3.
 
 **The first `b = 7` curve with the optimal twist and `p ≡ 3 (mod 4)` is at
 `c = 225,114,369`.** A second scan, restricted to `p ≡ 3 (mod 4)` and run out
-to `c = 10⁹`, found it. It's the twist-optimal `b = 7` candidate above. If
+to `c = 10⁹`, found it. That's the main curve. If
 `p ≡ 1 (mod 4)` is acceptable there's an earlier one at `c = 42,367,239`, but
 square roots there need Tonelli-Shanks instead of a single exponentiation,
 which is the same trade secp224k1 made.
@@ -169,16 +172,18 @@ machine the `2³²` term buys nothing over a plain `2³⁸⁴ − c`, so we don'
 pursue that family.
 
 **A 2-cycle exists for each curve.** Just as secq256k1 pairs with secp256k1,
-the curve `y² = x³ + 2` over the field of size `n` has exactly `p` points for
-the preferred candidate. The partner is `b = 5` for the twist-optimal `b = 7`
-curve and `b = 10` for the `b = 11` one.
+the curve `y² = x³ + 5` over the field of size `n` has exactly `p` points for
+the main curve. The partner is `b = 2` for the smallest-c curve and `b = 10`
+for the `b = 11` one.
 
 **Why the Lean group-order proof doesn't carry over.** The Lean proof for the
 original candidate avoids Hasse's theorem. Its generator has prime order
 `n > p`, every `x` gives at most two points, so the group has at most
 `2p + 1 < 2n` elements, and Lagrange pins the order to `n`. That needs
-`n > p`. For `p = 2³⁸⁴ − c` with small `c`, any `n > p` overshoots 2³⁸⁴ by
-about 2¹⁹² and no longer fits in 48 bytes, which is why the original
+`n > p`. For `p = 2³⁸⁴ − c` with small `c`, an `n` between `p` and 2³⁸⁴ would
+need a negative trace of magnitude below `c`, whereas traces are around 2¹⁹².
+So in practice any `n > p` overshoots 2³⁸⁴ and no longer fits in 48 bytes (no
+row in the scan data has a 384-bit `n` above `p`), which is why the original
 candidate carries the `2¹⁹²` term. For the newer candidates the group
 order instead rests on the CM argument above plus a point of order `n`, which
 `k384 verify` and `k384 params` check.
@@ -191,19 +196,22 @@ The raw search output is in `data/`. Each row is one prime-order curve.
 |---|---|---|---|
 | Lean-certified: p, n prime | probabilistic | **proven** (Lucas-Pratt) | script |
 | Lean-certified: group order = n | CM + order-n point | **proven** | script (SEA) |
-| Preferred: p, n prime | probabilistic | no | script |
-| Preferred: group order = n | CM + order-n point | no | script (SEA) |
-| Preferred: twist = 9 × P381 | checked | no | script |
-| Preferred: field fold, β, λ, lattice, split < 2¹⁹² | checked | **proven** | script |
-| Both twist-optimal curves: p, n prime, group order, twist | same as preferred | no | no |
-| Both twist-optimal curves: field fold, β, λ, lattice, split < 2¹⁹² | checked | **proven** | no |
+| Smallest-c: p, n prime | probabilistic | no | script |
+| Smallest-c: group order = n | CM + order-n point | no | script (SEA) |
+| Smallest-c: twist = 9 × P381 | checked | no | script |
+| Smallest-c: field fold, β, λ, lattice, split < 2¹⁹² | checked | **proven** | script |
+| Main and b = 11 curves: p, n prime | probabilistic | no | no |
+| Main and b = 11 curves: group order = n | CM + order-n point | no | no |
+| Main and b = 11 curves: twist = 3 × P383 | checked | no | no |
+| Main and b = 11 curves: field fold, β, λ, lattice, split < 2¹⁹² | checked | **proven** | no |
 | Limb arithmetic matches `math/big` | differential tests | no | no |
 
 "Probabilistic" means Baillie-PSW plus 64 Miller-Rabin rounds from
 `math/big`. "CM + order-n point" means: `n` is one of the six orders the CM
 theory allows for this `p`, `n` is prime, and `n·G = 0` for a finite `G`. The
 six orders lie within `4√p` of each other, so only one of them can be a
-multiple of `n`, and the group order is `n`.
+multiple of `n`, and the group order is `n`. (Hasse's bound alone would also
+do. The CM orders are an extra consistency check.)
 
 Everything in the Go and Lean columns was run for this repo. The Lean project
 builds clean on Lean 4.26.0 with mathlib v4.26.0, and `Audit.lean` reports
@@ -214,8 +222,8 @@ installed on the machine.
 
 ## The Go implementation
 
-The root package implements the preferred curve with the low-level structure
-of libsecp256k1, adapted to what Go compiles well.
+The root package implements the main curve, `p = 2³⁸⁴ − 225,114,369`, with the
+low-level structure of libsecp256k1, adapted to what Go compiles well.
 
 **Field.** Six 64-bit limbs. libsecp256k1 uses 5×52 limbs because portable C
 can't reach the carry flag, and the spare bits let it put off carries. Go
@@ -223,16 +231,16 @@ exposes add-with-carry and the full 64×64 product through `math/bits`, and
 the compiler turns both into single instructions, so saturated limbs are the
 better fit here: 36 word products per multiplication instead of the 49 that
 seven 56-bit limbs would need. Reduction uses the shape of the prime. A
-768-bit product `lo + 2³⁸⁴·hi` folds to `lo + 464289·hi` with six single-word
-multiplies, and since the constant has 19 bits the leftover carry folds in one
-more step. Squaring has its own routine (21 word products). Values are kept
+768-bit product `lo + 2³⁸⁴·hi` folds to `lo + 225114369·hi` with six
+single-word multiplies, and since the constant has 28 bits the leftover carry
+folds in one more step. Squaring has its own routine (21 word products). Values are kept
 weakly reduced, i.e. anywhere below 2³⁸⁴, and only normalized for comparison
 and serialization. Inversion and square roots use fixed addition chains built
-around the run of 365 one bits at the top of both exponents.
+around the run of 356 one bits at the top of both exponents.
 
-**Scalars.** Six limbs, always fully reduced. `2³⁸⁴ − n` has 191 bits, so a
-768-bit product folds down three limbs at a time in three rounds, the same
-idea as libsecp256k1's 512-bit scalar reduction.
+**Scalars.** Six limbs, always fully reduced. `2³⁸⁴ − n` has 193 bits, so a
+768-bit product folds down by almost three limbs per round, the same idea as
+libsecp256k1's 512-bit scalar reduction.
 
 **Group.** Jacobian coordinates with the `a = 0` doubling (2M + 5S) and mixed
 addition (7M + 4S).
@@ -263,37 +271,37 @@ use it for real keys.
 
 Measured on an Apple M4 Max with Go 1.27.3 (`darwin/arm64`), pure Go, no
 assembly. The machine was busy with other jobs during the run (load average
-around 16 on 16 cores), so each figure is the fastest of 15 runs of
+around 12 on 16 cores), so each figure is the fastest of 15 runs of
 `go test -run xxx -bench . -benchtime 200ms -count 15`. Treat them as rough.
 
 | Operation | Time |
 |---|---:|
-| Field multiplication | 27.8 ns |
-| Field squaring | 23.6 ns |
-| Field addition | 6.9 ns |
-| Field inversion (Fermat) | 11.8 µs |
-| Field square root | 10.0 µs |
-| Scalar multiplication mod n | 79.3 ns |
-| Scalar inversion mod n | 33.0 µs |
-| GLV split of one scalar | 318 ns |
-| Point doubling (Jacobian) | 209 ns |
-| Mixed addition (Jacobian + affine) | 351 ns |
+| Field multiplication | 27.1 ns |
+| Field squaring | 21.8 ns |
+| Field addition | 5.4 ns |
+| Field inversion (Fermat) | 9.5 µs |
+| Field square root | 9.3 µs |
+| Scalar multiplication mod n | 78.6 ns |
+| Scalar inversion mod n | 38.5 µs |
+| GLV split of one scalar | 343 ns |
+| Point doubling (Jacobian) | 202 ns |
+| Mixed addition (Jacobian + affine) | 349 ns |
 | Full addition (Jacobian + Jacobian) | 465 ns |
-| `ScalarBaseMult`, k·G | 30.7 µs |
-| `ScalarMult`, k·P with GLV | 71.4 µs |
-| k·P, same code without GLV | 105.7 µs |
-| `DoubleScalarMult`, a·P + b·G | 79.9 µs |
+| `ScalarBaseMult`, k·G | 30.8 µs |
+| `ScalarMult`, k·P with GLV | 67.9 µs |
+| k·P, same code without GLV | 108.7 µs |
+| `DoubleScalarMult`, a·P + b·G | 79.1 µs |
 
 For scale, on the same machine in the same run:
 
 | Baseline | Time |
 |---|---:|
-| Field multiplication with `math/big` | 246 ns |
-| k·P with the `math/big` double-and-add in `curvesearch` | 1,315 µs |
-| NIST P-384 k·P, Go standard library | 287.6 µs |
-| NIST P-384 k·G, Go standard library | 83.6 µs |
+| Field multiplication with `math/big` | 227 ns |
+| k·P with the `math/big` double-and-add in `curvesearch` | 1,304 µs |
+| NIST P-384 k·P, Go standard library | 236.9 µs |
+| NIST P-384 k·G, Go standard library | 72.6 µs |
 
-The endomorphism makes `k·P` about 1.5x faster than the same code without it,
+The endomorphism makes `k·P` about 1.6x faster than the same code without it,
 and a whole verification-shaped `a·P + b·G` costs only slightly more than one
 `k·P`. The P-384 rows aren't a like-for-like comparison: the standard library
 code is constant time and this package isn't. They show the ballpark for a
@@ -303,8 +311,8 @@ code is constant time and this package isn't. They show the ballpark for a
 
 | Operation | Consequence at 384 bits |
 |---|---|
-| Field multiplication and squaring | The first fold is `L + 464289·H`, with a 19-bit multiplier. The limb schedule and overflow bounds from 5×52 and 10×26 need replacing. This repo uses 6×64. |
-| Scalar arithmetic | The 19-bit shortcut only applies modulo `p`. Modulo `n` the complement `2³⁸⁴ − n` has 191 bits, so reduction, parsing and inversion need their own bounds. |
+| Field multiplication and squaring | The first fold is `L + 225114369·H`, with a 28-bit multiplier. The limb schedule and overflow bounds from 5×52 and 10×26 need replacing. This repo uses 6×64. |
+| Scalar arithmetic | The single-word shortcut only applies modulo `p`. Modulo `n` the complement `2³⁸⁴ − n` has 193 bits, so reduction, parsing and inversion need their own bounds. |
 | Arbitrary-point multiplication | `φ(x, y) = (βx, y)` is one multiplication, and `φ(P) = [λ]P` for every point since `G` generates the whole group. Interleaving the two half-length products takes about 192 doubling rounds. |
 | Signature verification | The joint `aP + bG`, signed windows, mixed addition, precomputed generator multiples and `a = 0` doubling all apply. Tables are regenerated for 48-byte coordinates. |
 | Signing and key generation | A fixed-generator table applies. A constant-time comb with blinding still has to be derived for the new parameters. |
@@ -312,26 +320,30 @@ code is constant time and this package isn't. They show the ballpark for a
 
 ## GLV split and bound
 
-A basis of the lattice `{(u, v) : u + λv ≡ 0 mod n}` for the preferred curve:
+A basis of the lattice `{(u, v) : u + λv ≡ 0 mod n}` for the main curve:
 
 ```text
-A = (4455985839122158548304480817625371162995140355045618113817,
-    -2722779631016413538474346945007139991056261296121139086270)
-B = (2722779631016413538474346945007139991056261296121139086270,
-     7178765470138572086778827762632511154051401651166757200087)
+A = (4426931732782146525873756167996138179436508151861783272776,
+    -2756817100539413827891894226366311444892308428587373936637)
+B = (2756817100539413827891894226366311444892308428587373936637,
+     7183748833321560353765650394362449624328816580449157209413)
 ```
 
 The determinant is `n`. For an integer `k`, round `k·B_y/n` and `−k·A_y/n` to
 the nearest integers `u` and `v`, and set `(k₁, k₂) = (k, 0) − uA − vB`. Each
 rounding error is at most one half, so `|kᵢ| ≤ (|Aᵢ| + |Bᵢ|)/2 < 2¹⁹²` in each
-coordinate. `lean/K384/Preferred.lean` proves this for every integer `k`
-under exact rounding. The Go code uses the reciprocal approximation instead,
-and its bound is tested, not proven.
+coordinate. `lean/K384/TwistOptimalB7.lean` proves this for every integer `k`
+under exact rounding (`Preferred.lean` does the same for the smallest-c
+curve). The Go code uses the reciprocal approximation instead. That moves `u`
+and `v` by at most `2⁻¹⁹³` before rounding, and since `(|Aᵢ| + |Bᵢ|)/2` is at
+most `0.8·2¹⁹²` here, the 2¹⁹² bound still holds. The comment on
+`splitLambda` has the argument. It isn't formalized in Lean.
 
 ## Reproducing everything
 
 ```sh
-# Check every published constant. Exits non-zero on a mismatch.
+# Check the published group orders, twists and GLV constants. Exits non-zero
+# on a mismatch.
 go run ./cmd/k384 verify
 
 # Re-run the search. Columns: c, p mod 4, n < p, bits of n, smallest b,
@@ -340,7 +352,7 @@ go run ./cmd/k384 verify
 go run ./cmd/k384 search -to 1000000
 
 # Full parameters for one candidate.
-go run ./cmd/k384 params -c 3474933 -b 11
+go run ./cmd/k384 params -c 225114369 -b 7
 
 # Tests and benchmarks for the limb implementation.
 go test ./...
@@ -357,20 +369,17 @@ gp -fq verify.gp
 ```
 
 `k384 lean -c <c> -b <b> -name <Name>` regenerates the GLV proof file for a
-candidate. Its output for the preferred curve matches the hand-written
+candidate. Its output for the smallest-c curve matches the hand-written
 `Preferred.lean` constant for constant.
 
 ## Open items
 
   * Run `verify.gp`, and extend it to the twist-optimal curves.
-  * Decide whether the implementation should move to `c = 225,114,369`. It's
-    a change of constants, two addition-chain tails and one more limb in the
-    scalar reduction.
   * A Lean proof of the group order for the `n < p` curves. Counting points on
     the curve and its twist together (they sum to `2p + 2`) would avoid Hasse.
   * Lucas-Pratt certificates for the newer primes, which need the
     factorizations of `p − 1` and `n − 1`.
-  * A proven bound for the reciprocal-based split.
+  * A Lean proof of the bound for the reciprocal-based split.
   * Constant-time signing paths, safegcd, and a signature scheme.
   * A security review. The checks here establish the arithmetic. They aren't
     a cryptographic assessment, and CM discriminant −3 is the same structural

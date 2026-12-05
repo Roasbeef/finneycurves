@@ -14,37 +14,44 @@ type Scalar struct {
 var (
 	// scalarN is the group order.
 	scalarN = [6]uint64{
-		0xac3f5f316d7b5103, 0xdca695014908513b, 0xb9507b9c95e5c43b,
-		0xffffffffffffffff, 0xffffffffffffffff, 0xffffffffffffffff,
+		0x36432c91592e0c71, 0x0362ea374cbd1d51, 0x267ad6b9071c1733,
+		0xfffffffffffffffe, 0xffffffffffffffff, 0xffffffffffffffff,
 	}
 
-	// scalarD is 2^384 - n. It has 191 bits, so 2^384 = scalarD mod n lets a
-	// wide value fold down three limbs at a time, the way libsecp256k1
-	// reduces a 512-bit product with its 129-bit complement.
-	scalarD = [3]uint64{
-		0x53c0a0ce9284aefd, 0x23596afeb6f7aec4, 0x46af84636a1a3bc4,
+	// scalarD is 2^384 - n. It has 193 bits, so 2^384 = scalarD mod n lets a
+	// wide value fold down by almost three limbs per round, the way
+	// libsecp256k1 reduces a 512-bit product with its 129-bit complement.
+	scalarD = [4]uint64{
+		0xc9bcd36ea6d1f38f, 0xfc9d15c8b342e2ae, 0xd9852946f8e3e8cc, 1,
 	}
 
 	// scalarHalfN is (n - 1)/2, the largest scalar that counts as low.
 	scalarHalfN = [6]uint64{
-		0xd61faf98b6bda881, 0xee534a80a484289d, 0xdca83dce4af2e21d,
+		0x9b219648ac970638, 0x81b1751ba65e8ea8, 0x133d6b5c838e0b99,
 		0xffffffffffffffff, 0xffffffffffffffff, 0x7fffffffffffffff,
 	}
 )
 
-// reduceOnce subtracts n from the 385-bit value (top, r) when it is at least
+// addD sets r = a + m*scalarD over six limbs and returns the carry out.
+func addD(r, a *[6]uint64, m uint64) uint64 {
+	var c uint64
+	c, r[0] = mulAdd(m, scalarD[0], a[0], 0)
+	c, r[1] = mulAdd(m, scalarD[1], a[1], c)
+	c, r[2] = mulAdd(m, scalarD[2], a[2], c)
+	c, r[3] = mulAdd(m, scalarD[3], a[3], c)
+	r[4], c = bits.Add64(a[4], c, 0)
+	r[5], c = bits.Add64(a[5], 0, c)
+
+	return c
+}
+
+// reduceOnce subtracts n from the 385-bit value (top, s) when it is at least
 // n. The input must be below 2n.
 func (s *Scalar) reduceOnce(top uint64) {
-	// r - n = r + scalarD - 2^384. The subtraction applies when the sum
+	// s - n = s + scalarD - 2^384. The subtraction applies when the sum
 	// carries out, or when the value already had its 385th bit set.
 	var t [6]uint64
-	var c uint64
-	t[0], c = bits.Add64(s.n[0], scalarD[0], 0)
-	t[1], c = bits.Add64(s.n[1], scalarD[1], c)
-	t[2], c = bits.Add64(s.n[2], scalarD[2], c)
-	t[3], c = bits.Add64(s.n[3], 0, c)
-	t[4], c = bits.Add64(s.n[4], 0, c)
-	t[5], c = bits.Add64(s.n[5], 0, c)
+	c := addD(&t, &s.n, 1)
 
 	mask := -(c | top)
 	for i := range s.n {
@@ -54,42 +61,45 @@ func (s *Scalar) reduceOnce(top uint64) {
 
 // reduceWide sets s to the 768-bit value t modulo n.
 func (s *Scalar) reduceWide(t *[12]uint64) {
-	// Round one: fold the top six limbs. The result is below 2^576.
-	var a [9]uint64
+	// Round one: fold the top six limbs. With scalarD below 2^193 the
+	// result is below 2^384 + 2^577, which fits ten limbs.
+	var a [10]uint64
 	copy(a[:6], t[:6])
 	for i := 0; i < 6; i++ {
 		var c uint64
 		c, a[i] = mulAdd(t[6+i], scalarD[0], a[i], 0)
 		c, a[i+1] = mulAdd(t[6+i], scalarD[1], a[i+1], c)
 		c, a[i+2] = mulAdd(t[6+i], scalarD[2], a[i+2], c)
-		for j := i + 3; j < 9; j++ {
+		c, a[i+3] = mulAdd(t[6+i], scalarD[3], a[i+3], c)
+		for j := i + 4; j < 10; j++ {
 			a[j], c = bits.Add64(a[j], c, 0)
 		}
 	}
 
-	// Round two: fold the top three limbs. The result is below 2^385.
+	// Round two: fold the top four limbs, which hold a value below 2^194.
+	// The result is below 2^384 + 2^387, so the seventh limb stays below 9.
 	var b [7]uint64
 	copy(b[:6], a[:6])
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 4; i++ {
 		var c uint64
 		c, b[i] = mulAdd(a[6+i], scalarD[0], b[i], 0)
 		c, b[i+1] = mulAdd(a[6+i], scalarD[1], b[i+1], c)
 		c, b[i+2] = mulAdd(a[6+i], scalarD[2], b[i+2], c)
-		for j := i + 3; j < 7; j++ {
+		c, b[i+3] = mulAdd(a[6+i], scalarD[3], b[i+3], c)
+		for j := i + 4; j < 7; j++ {
 			b[j], c = bits.Add64(b[j], c, 0)
 		}
 	}
 
-	// Round three: fold the single top bit. The low limbs are below 2^383
-	// whenever that bit is set, so the sum cannot carry.
-	top := b[6]
-	var c uint64
-	s.n[0], c = bits.Add64(b[0], top*scalarD[0], 0)
-	s.n[1], c = bits.Add64(b[1], top*scalarD[1], c)
-	s.n[2], c = bits.Add64(b[2], top*scalarD[2], c)
-	s.n[3], c = bits.Add64(b[3], 0, c)
-	s.n[4], c = bits.Add64(b[4], 0, c)
-	s.n[5], _ = bits.Add64(b[5], 0, c)
+	// Round three: fold the small seventh limb. This can carry out once.
+	var lo [6]uint64
+	copy(lo[:], b[:6])
+	c := addD(&s.n, &lo, b[6])
+
+	// Round four: a carry leaves the low limbs below 9*scalarD, so folding
+	// it cannot carry again.
+	lo = s.n
+	addD(&s.n, &lo, c)
 
 	s.reduceOnce(0)
 }

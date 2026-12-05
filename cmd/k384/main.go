@@ -374,6 +374,47 @@ func verify() {
 			r.Sign() == 0 && q.BitLen() == 367 && q.ProbablyPrime(64))
 	}
 
+	// The two twist-optimal candidates found by the wider search. The
+	// remaining constants of the b = 7 curve are pinned by the tests of the
+	// root package, which implements it.
+	for _, tc := range []struct {
+		name string
+		c, b int64
+		n    string
+	}{
+		{
+			"twist-optimal b=7", 225114369, 7,
+			"fffffffffffffffffffffffffffffffffffffffffffffffe267ad6b9" +
+				"071c17330362ea374cbd1d5136432c91592e0c71",
+		},
+		{
+			"twist-optimal b=11", 3474933, 11,
+			"ffffffffffffffffffffffffffffffffffffffffffffffff543c2d2a" +
+				"d7e2c5dbde01406eb73896c9be6b508b0374d0d1",
+		},
+	} {
+		n, _, err := derive(384, 0, tc.c, tc.b, false)
+		check(tc.name+": p, n prime, n*G = 0, GLV identities", err == nil)
+		if err != nil {
+			continue
+		}
+		check(tc.name+": n matches the published value",
+			n.Cmp(hex(tc.n)) == 0)
+
+		p := prime(384, 0, tc.c)
+		check(tc.name+": n < p and n has 384 bits",
+			n.Cmp(p) < 0 && n.BitLen() == 384)
+		check(tc.name+": p = 3 mod 4", p.Bit(0) == 1 && p.Bit(1) == 1)
+
+		tw := new(big.Int).Add(p, one)
+		tw.Lsh(tw, 1).Sub(tw, n)
+		q, r := new(big.Int).QuoRem(tw, big.NewInt(3), new(big.Int))
+		check(tc.name+": twist order is 3 * (383-bit prime)",
+			r.Sign() == 0 && q.BitLen() == 383 && q.ProbablyPrime(64))
+		check(tc.name+": embedding degree > 100000",
+			k384.EmbeddingDegreeAbove(p, n, 100000))
+	}
+
 	if fail {
 		os.Exit(1)
 	}

@@ -7,12 +7,13 @@ import (
 
 // fieldC is the constant in the field prime p = 2^384 - fieldC. Since 2^384
 // = fieldC mod p, a 768-bit product lo + 2^384*hi reduces to lo + fieldC*hi
-// with six single-word multiplications. The constant has 19 bits, so the
-// carry out of that fold is below 2^20 and a second, one-limb fold finishes
+// with six single-word multiplications. The constant has 28 bits, so the
+// carry out of that fold is below 2^29 and a second, one-limb fold finishes
 // the reduction.
-const fieldC = 464289
+const fieldC = 225114369
 
-// FieldVal is an element of the field of integers modulo p = 2^384 - 464289,
+// FieldVal is an element of the field of integers modulo p = 2^384 -
+// 225114369,
 // stored as six 64-bit limbs in little-endian order.
 //
 // libsecp256k1 uses 5x52 limbs because portable C cannot reach the carry flag,
@@ -144,7 +145,7 @@ func reduce(r *[6]uint64, t *[12]uint64) {
 	c, r[4] = mulAdd(t[10], fieldC, t[4], c)
 	c, r[5] = mulAdd(t[11], fieldC, t[5], c)
 
-	// Second fold: c is below 2^20, so c*fieldC fits in one word.
+	// Second fold: c is below 2^29, so c*fieldC fits in one word.
 	foldCarry(r, c)
 }
 
@@ -238,7 +239,7 @@ func (f *FieldVal) Negate(a *FieldVal) *FieldVal {
 }
 
 // MulInt sets f = a*k for a small k and returns f. The product k*fieldC must
-// stay below 2^44, which holds for every k below 2^25.
+// stay below 2^64, which holds for every k below 2^36.
 func (f *FieldVal) MulInt(a *FieldVal, k uint64) *FieldVal {
 	var c uint64
 	c, f.n[0] = bits.Mul64(a.n[0], k)
@@ -331,10 +332,10 @@ func (f *FieldVal) Bytes() [48]byte {
 	return b
 }
 
-// pow2_365m1 sets f = a^(2^365 - 1), the run of one bits that leads both the
+// pow2_356m1 sets f = a^(2^356 - 1), the run of one bits that leads both the
 // inversion and the square root exponents. The chain builds runs of 1, 2, 3,
-// 6, 12, 24, 48, 96 and 192 ones and joins 192+96+48+24+3+2 = 365.
-func (f *FieldVal) pow2_365m1(a *FieldVal) *FieldVal {
+// 6, 12, 24, 48, 96 and 192 ones and joins 192+96+48+12+6+2 = 356.
+func (f *FieldVal) pow2_356m1(a *FieldVal) *FieldVal {
 	var x2, x3, x6, x12, x24, x48, x96, x192, t FieldVal
 
 	x2.Square(a).Mul(&x2, a)
@@ -348,8 +349,8 @@ func (f *FieldVal) pow2_365m1(a *FieldVal) *FieldVal {
 
 	t.squareN(&x192, 96).Mul(&t, &x96)
 	t.squareN(&t, 48).Mul(&t, &x48)
-	t.squareN(&t, 24).Mul(&t, &x24)
-	t.squareN(&t, 3).Mul(&t, &x3)
+	t.squareN(&t, 12).Mul(&t, &x12)
+	t.squareN(&t, 6).Mul(&t, &x6)
 	t.squareN(&t, 2).Mul(&t, &x2)
 	*f = t
 
@@ -370,18 +371,19 @@ func (f *FieldVal) powTail(a *FieldVal, tail uint32, nbits int) *FieldVal {
 }
 
 // Inverse sets f = 1/a and returns f, using Fermat's little theorem. The
-// exponent is p - 2 = (2^365 - 1)*2^19 + 0xea5d. The inverse of zero is zero.
+// exponent is p - 2 = (2^356 - 1)*2^28 + 0x29506fd. The inverse of zero is
+// zero.
 func (f *FieldVal) Inverse(a *FieldVal) *FieldVal {
 	base := *a
-	return f.pow2_365m1(&base).powTail(&base, 0xea5d, 19)
+	return f.pow2_356m1(&base).powTail(&base, 0x29506fd, 28)
 }
 
 // Sqrt sets f to a square root of a and returns f. It reports false, leaving
 // f unspecified, when a is not a square. Since p = 3 mod 4, the candidate
-// root is a^((p+1)/4), and (p+1)/4 = (2^365 - 1)*2^17 + 0x3a98.
+// root is a^((p+1)/4), and (p+1)/4 = (2^356 - 1)*2^26 + 0xa541c0.
 func (f *FieldVal) Sqrt(a *FieldVal) (*FieldVal, bool) {
 	base := *a
-	f.pow2_365m1(&base).powTail(&base, 0x3a98, 17)
+	f.pow2_356m1(&base).powTail(&base, 0xa541c0, 26)
 
 	var chk FieldVal
 	return f, chk.Square(f).Equal(&base)

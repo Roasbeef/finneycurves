@@ -42,33 +42,33 @@ func wideConst(s string) (w [7]uint64) {
 
 var (
 	generatorX = fieldConst("1")
-	generatorY = fieldConst("780cf10c3a57e27b19da8946b2457d4df492b8adddb4b8" +
-		"5bbc107f79a0a868aecaaef47fbf9ccd47978f91edfaff17f5")
+	generatorY = fieldConst("74ca6fba6612e219b7e2e1100ca93b9ca808c90a692df8" +
+		"1d671c842fceeaed9422614bee9aece32569bd9f8e6eef0065")
 
 	// endoBeta is a primitive cube root of unity modulo p, and endoLambda is
 	// the matching root modulo n: (endoBeta*x, y) = endoLambda*(x, y) for
 	// every point on the curve.
-	endoBeta = fieldConst("114bc6c1ab890315fab6e837fe1ec8a83f710d4d0a65df" +
-		"b956f78f76e045481fc8fa88ce1d17ada6c968b2e31433f4e7")
-	endoLambda = scalarConst("1b6be8e4d61f4a7aa9344b2feb94c649a703326b78a" +
-		"7d6a79548a9be408d99259c8ad2e47e3db7e2018eedfd8bb9ffc7")
+	endoBeta = fieldConst("7096eccefa2057c85292100cf31e330d82ba2e5a7fa3ed" +
+		"0d44a178f27282f01b4b1ac1a17616e57647a1cf30efa78cfc")
+	endoLambda = scalarConst("1ed8c9e3ee45b84875020eea10bab47a8688231ff13" +
+		"6628392fcfbfe630b58519d3a4d5bd879c1d4c5c7f45bb95b0608")
 
 	// The lattice {(u, v) : u + lambda*v = 0 mod n} has the reduced basis
 	// A = (Ax, Ay), B = (Bx, By) with determinant n. endoNegAy is -Ay and
 	// endoBy is By. Both are positive.
-	endoNegAy = scalarConst("6f0b254fa6c627c5310a42e25846fc8e63ce28407fee" +
-		"c3be")
-	endoBy = scalarConst("124c5cf02b7a68b4e856df0c36785a7e11b5cf14f925b20" +
-		"d7")
+	endoNegAy = scalarConst("706e83756048d046513ee92df4188392689ec0fea9ef" +
+		"bffd")
+	endoBy = scalarConst("124f9d65e2c965c89a6edff7b53adb320992dca36a1ab5d" +
+		"45")
 
 	// endoG1 = round(2^576 * By / n) and endoG2 = round(2^576 * -Ay / n).
 	// Multiplying a scalar by one of them and keeping the bits above 2^576
 	// approximates the division by n that the split needs, the same way
 	// libsecp256k1 uses its g1 and g2 with a 384-bit shift.
-	endoG1 = wideConst("124c5cf02b7a68b4e856df0c36785a7e11b5cf14f925b20d7" +
-		"50d6d13af1a771d7a54cab9780aa07861a91da89ec5f89f5")
-	endoG2 = wideConst("6f0b254fa6c627c5310a42e25846fc8e63ce28407feec3be1" +
-		"ea92e3f279faea230f49b3edfe5e3256a16a390050cda23")
+	endoG1 = wideConst("124f9d65e2c965c89a6edff7b53adb320992dca36a1ab5d47" +
+		"1dea021d9bcb899e0209e3a8e9b2e219d7f02eccd22ad27f")
+	endoG2 = wideConst("706e83756048d046513ee92df4188392689ec0fea9efbffdc" +
+		"ff6ac6f097674c092697aa13adf9d13033b6603e77d3bd8")
 )
 
 // mulShift576 returns round(k*g / 2^576) as a scalar.
@@ -94,7 +94,13 @@ func mulShift576(k *Scalar, g *[7]uint64) Scalar {
 }
 
 // splitLambda decomposes k as k1 + k2*lambda mod n and returns the magnitudes
-// of k1 and k2 together with their signs. Both magnitudes are below 2^193.
+// of k1 and k2 together with their signs. Both magnitudes are below 2^192.
+//
+// Each multiplier is within 1/2 of its exact value and k is below 2^384, so
+// k*g/2^576 is within 2^-193 of the exact quotient, and after rounding u and v
+// are within 1/2 + 2^-193 of k*By/n and -k*Ay/n. That bounds each half by
+// (1/2 + 2^-193)*(|A_i| + |B_i|), and (|A_i| + |B_i|)/2 is at most 0.8*2^192
+// for this basis.
 func splitLambda(k *Scalar) (k1, k2 Scalar, neg1, neg2 bool) {
 	// (k1, k2) = (k, 0) - u*A - v*B with u = round(k*By/n) and
 	// v = round(-k*Ay/n), so k2 = u*(-Ay) - v*By.
@@ -117,7 +123,7 @@ func splitLambda(k *Scalar) (k1, k2 Scalar, neg1, neg2 bool) {
 }
 
 // wnafLen bounds the digit count of the recodings. Split scalars are below
-// 2^193 and full scalars below 2^384, and the recoding may carry one bit past
+// 2^192 and full scalars below 2^384, and the recoding may carry one bit past
 // the top.
 const wnafLen = 386
 
@@ -345,7 +351,8 @@ func (s *stream) add(acc *JacobianPoint, bit int, globalZ *FieldVal) {
 }
 
 // DoubleScalarMult returns a*P + b*G in variable time. This is the operation
-// at the centre of ECDSA and Schnorr verification.
+// at the centre of ECDSA and Schnorr verification. P must be on the curve:
+// the table construction relies on the group having prime order.
 //
 // Each scalar is split with the endomorphism into two halves of about 192
 // bits, giving four streams: P, lambda*P, G and lambda*G. The streams share

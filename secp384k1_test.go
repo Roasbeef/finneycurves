@@ -13,7 +13,7 @@ var (
 		new(big.Int).Lsh(big.NewInt(1), 384), big.NewInt(fieldC),
 	)
 	bigN, _ = new(big.Int).SetString("ffffffffffffffffffffffffffffffffffff"+
-		"ffffffffffffb9507b9c95e5c43bdca695014908513bac3f5f316d7b5103", 16)
+		"fffffffffffe267ad6b9071c17330362ea374cbd1d5136432c91592e0c71", 16)
 	oracle = &curvesearch.Curve{P: bigP, B: big.NewInt(curveB)}
 )
 
@@ -109,7 +109,7 @@ func TestFieldArithmetic(t *testing.T) {
 		checkField(t, "square", r.Square(a), new(big.Int).Mul(ab, ab))
 		checkField(t, "negate", r.Negate(a), new(big.Int).Neg(ab))
 		checkField(t, "double", r.Double(a), new(big.Int).Lsh(ab, 1))
-		for _, k := range []uint64{0, 1, 3, 8, 1<<25 - 1} {
+		for _, k := range []uint64{0, 1, 3, 8, 1<<36 - 1} {
 			checkField(t, "mulint", r.MulInt(a, k), new(big.Int).Mul(
 				ab, new(big.Int).SetUint64(k),
 			))
@@ -268,6 +268,21 @@ func TestScalarReduceWide(t *testing.T) {
 		var s Scalar
 		s.reduceWide(&w)
 		checkScalar(t, "reduceWide", &s, limbsToBig(w[:]))
+	}
+
+	// Every pattern of all-zero and all-one limbs, which covers the
+	// largest carries each folding round can see.
+	for pattern := 0; pattern < 1<<12; pattern++ {
+		var w [12]uint64
+		for j := range w {
+			if pattern>>uint(j)&1 == 1 {
+				w[j] = ^uint64(0)
+			}
+		}
+
+		var s Scalar
+		s.reduceWide(&w)
+		checkScalar(t, "reduceWide pattern", &s, limbsToBig(w[:]))
 	}
 }
 
@@ -457,9 +472,8 @@ func TestSplitLambda(t *testing.T) {
 		worst = max(worst, splitCheck(t, &k))
 	}
 
-	// Exact rounding gives halves below 2^192. The reciprocal
-	// approximation can move u and v by one, which adds less than one bit.
-	if worst > 193 {
+	// The bound proven in the comment on splitLambda.
+	if worst > 192 {
 		t.Fatalf("split halves reach %d bits", worst)
 	}
 	t.Logf("largest split half: %d bits", worst)
