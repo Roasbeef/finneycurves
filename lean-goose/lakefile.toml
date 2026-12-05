@@ -1,0 +1,17 @@
+name = "k384goose"
+defaultTargets = ["K384Goose"]
+
+# Perennial is the program logic for Goose's translation of Go. The revision
+# is the one the translation in K384Goose/Code was generated with.
+[[require]]
+name = "perennial"
+git = "https://github.com/mit-pdos/perennial"
+rev = "e52e4905b6996a7680a43969deb03553ae8004de"
+
+# The limb model and its arithmetic proofs.
+[[require]]
+name = "k384"
+path = "../lean"
+
+[[lean_lib]]
+name = "K384Goose"

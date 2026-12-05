@@ -1,0 +1,11 @@
+# Goose translates the field arithmetic and leaves the rest of the package as
+# opaque constants. That is the declarations of field.go, the FieldVal methods
+# that live in ct.go and modinv.go, and the variable fieldP of modinv.go.
+translate = [
+  "fieldC", "fieldP", "FieldVal", "FieldVal.*",
+  "mulAdd", "mul6", "sqr6", "fieldSqr", "reduce", "foldCarry",
+]
+
+# The translated declarations need these two only, and Perennial has no translation of
+# crypto/sha512.
+imports = ["math/bits", "encoding/binary"]
