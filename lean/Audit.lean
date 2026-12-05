@@ -27,3 +27,24 @@ import K384
 #print axioms K384.TwistOptimalB7.lattice_kernel
 #print axioms K384.TwistOptimalB7.reconstruct
 #print axioms K384.TwistOptimalB7.split_bounds
+
+#print axioms K384.SplitReciprocal.g1_eq
+#print axioms K384.SplitReciprocal.g2_eq
+#print axioms K384.SplitReciprocal.reconstruct_int
+#print axioms K384.SplitReciprocal.split_bounds_int
+#print axioms K384.SplitReciprocal.signed_eq
+#print axioms K384.SplitReciprocal.split_lambda
+
+#print axioms K384.Chain.Reach.sound
+#print axioms K384.Chain.Reach.closes
+#print axioms K384.Chain.card_add_card_neg
+#print axioms K384.Chain.card_point_le
+#print axioms K384.Chain.prime_of_chain
+
+#print axioms K384.Main.p_prime
+#print axioms K384.Main.n_prime
+#print axioms K384.Main.generator_mul
+#print axioms K384.Main.generator_order
+#print axioms K384.Main.group_order
+#print axioms K384.Main.cofactor_one
+#print axioms K384.Main.twist_group_order

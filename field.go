@@ -45,105 +45,320 @@ func mulAdd(a, b, t, c uint64) (hi, lo uint64) {
 }
 
 // mul6 sets t to the 768-bit product a*b.
+//
+// Each row a[i]*b is added in two carry chains, one for the low words of the
+// six products and one for the high words. A chain of plain add-with-carry
+// steps compiles to consecutive ADCS instructions, where the textbook
+// multiply-accumulate step needs two separate carries per product. On arm64
+// this roughly halves the time of the product.
 func mul6(t *[12]uint64, a, b *[6]uint64) {
-	var c uint64
+	b0, b1, b2, b3, b4, b5 := b[0], b[1], b[2], b[3], b[4], b[5]
 
-	a0 := a[0]
-	c, t[0] = bits.Mul64(a0, b[0])
-	c, t[1] = mulAdd(a0, b[1], 0, c)
-	c, t[2] = mulAdd(a0, b[2], 0, c)
-	c, t[3] = mulAdd(a0, b[3], 0, c)
-	c, t[4] = mulAdd(a0, b[4], 0, c)
-	c, t[5] = mulAdd(a0, b[5], 0, c)
-	t[6] = c
+	var t0, t1, t2, t3, t4, t5, c, d uint64
+	{
+		ai := a[0]
+		h0, l0 := bits.Mul64(ai, b0)
+		h1, l1 := bits.Mul64(ai, b1)
+		h2, l2 := bits.Mul64(ai, b2)
+		h3, l3 := bits.Mul64(ai, b3)
+		h4, l4 := bits.Mul64(ai, b4)
+		h5, l5 := bits.Mul64(ai, b5)
 
+		t[0] = l0
+		t0, c = bits.Add64(l1, h0, 0)
+		t1, c = bits.Add64(l2, h1, c)
+		t2, c = bits.Add64(l3, h2, c)
+		t3, c = bits.Add64(l4, h3, c)
+		t4, c = bits.Add64(l5, h4, c)
+		t5 = h5 + c
+	}
+
+	// t0..t5 hold the six words of the running sum above t[i-1].
 	for i := 1; i < 6; i++ {
 		ai := a[i]
-		c, t[i] = mulAdd(ai, b[0], t[i], 0)
-		c, t[i+1] = mulAdd(ai, b[1], t[i+1], c)
-		c, t[i+2] = mulAdd(ai, b[2], t[i+2], c)
-		c, t[i+3] = mulAdd(ai, b[3], t[i+3], c)
-		c, t[i+4] = mulAdd(ai, b[4], t[i+4], c)
-		c, t[i+5] = mulAdd(ai, b[5], t[i+5], c)
-		t[i+6] = c
+		h0, l0 := bits.Mul64(ai, b0)
+		h1, l1 := bits.Mul64(ai, b1)
+		h2, l2 := bits.Mul64(ai, b2)
+		h3, l3 := bits.Mul64(ai, b3)
+		h4, l4 := bits.Mul64(ai, b4)
+		h5, l5 := bits.Mul64(ai, b5)
+
+		t0, c = bits.Add64(t0, l0, 0)
+		t1, c = bits.Add64(t1, l1, c)
+		t2, c = bits.Add64(t2, l2, c)
+		t3, c = bits.Add64(t3, l3, c)
+		t4, c = bits.Add64(t4, l4, c)
+		t5, c = bits.Add64(t5, l5, c)
+		t[i] = t0
+
+		// The row sum fits in seven words, so the top word h5 + c + d
+		// cannot overflow.
+		t0, d = bits.Add64(t1, h0, 0)
+		t1, d = bits.Add64(t2, h1, d)
+		t2, d = bits.Add64(t3, h2, d)
+		t3, d = bits.Add64(t4, h3, d)
+		t4, d = bits.Add64(t5, h4, d)
+		t5 = h5 + c + d
 	}
+	t[6], t[7], t[8], t[9], t[10], t[11] = t0, t1, t2, t3, t4, t5
 }
 
 // sqr6 sets t to the 768-bit square a*a. It computes the 15 products a[i]*a[j]
 // with i < j once, doubles them, and adds the six squares a[i]^2, for 21 word
-// products instead of 36.
+// products instead of 36. The cross products use the same two carry chains
+// per row as mul6.
 func sqr6(t *[12]uint64, a *[6]uint64) {
-	var c uint64
+	a0, a1, a2, a3, a4, a5 := a[0], a[1], a[2], a[3], a[4], a[5]
 
-	c, t[1] = bits.Mul64(a[0], a[1])
-	c, t[2] = mulAdd(a[0], a[2], 0, c)
-	c, t[3] = mulAdd(a[0], a[3], 0, c)
-	c, t[4] = mulAdd(a[0], a[4], 0, c)
-	c, t[5] = mulAdd(a[0], a[5], 0, c)
-	t[6] = c
+	var c, d uint64
 
-	c, t[3] = mulAdd(a[1], a[2], t[3], 0)
-	c, t[4] = mulAdd(a[1], a[3], t[4], c)
-	c, t[5] = mulAdd(a[1], a[4], t[5], c)
-	c, t[6] = mulAdd(a[1], a[5], t[6], c)
-	t[7] = c
+	// Row 0: a0 * (a1..a5) lands in words 1..6.
+	h1, l1 := bits.Mul64(a0, a1)
+	h2, l2 := bits.Mul64(a0, a2)
+	h3, l3 := bits.Mul64(a0, a3)
+	h4, l4 := bits.Mul64(a0, a4)
+	h5, l5 := bits.Mul64(a0, a5)
+	u1 := l1
+	u2, c := bits.Add64(l2, h1, 0)
+	u3, c := bits.Add64(l3, h2, c)
+	u4, c := bits.Add64(l4, h3, c)
+	u5, c := bits.Add64(l5, h4, c)
+	u6 := h5 + c
 
-	c, t[5] = mulAdd(a[2], a[3], t[5], 0)
-	c, t[6] = mulAdd(a[2], a[4], t[6], c)
-	c, t[7] = mulAdd(a[2], a[5], t[7], c)
-	t[8] = c
+	// Row 1: a1 * (a2..a5) lands in words 3..7.
+	h2, l2 = bits.Mul64(a1, a2)
+	h3, l3 = bits.Mul64(a1, a3)
+	h4, l4 = bits.Mul64(a1, a4)
+	h5, l5 = bits.Mul64(a1, a5)
+	u3, c = bits.Add64(u3, l2, 0)
+	u4, c = bits.Add64(u4, l3, c)
+	u5, c = bits.Add64(u5, l4, c)
+	u6, c = bits.Add64(u6, l5, c)
+	u4, d = bits.Add64(u4, h2, 0)
+	u5, d = bits.Add64(u5, h3, d)
+	u6, d = bits.Add64(u6, h4, d)
+	u7 := h5 + c + d
 
-	c, t[7] = mulAdd(a[3], a[4], t[7], 0)
-	c, t[8] = mulAdd(a[3], a[5], t[8], c)
-	t[9] = c
+	// Row 2: a2 * (a3..a5) lands in words 5..8.
+	h3, l3 = bits.Mul64(a2, a3)
+	h4, l4 = bits.Mul64(a2, a4)
+	h5, l5 = bits.Mul64(a2, a5)
+	u5, c = bits.Add64(u5, l3, 0)
+	u6, c = bits.Add64(u6, l4, c)
+	u7, c = bits.Add64(u7, l5, c)
+	u6, d = bits.Add64(u6, h3, 0)
+	u7, d = bits.Add64(u7, h4, d)
+	u8 := h5 + c + d
 
-	c, t[9] = mulAdd(a[4], a[5], t[9], 0)
-	t[10] = c
+	// Row 3: a3 * (a4, a5) lands in words 7..9.
+	h4, l4 = bits.Mul64(a3, a4)
+	h5, l5 = bits.Mul64(a3, a5)
+	u7, c = bits.Add64(u7, l4, 0)
+	u8, c = bits.Add64(u8, l5, c)
+	u8, d = bits.Add64(u8, h4, 0)
+	u9 := h5 + c + d
 
-	// Double the cross terms.
-	t[11] = t[10] >> 63
-	t[10] = t[10]<<1 | t[9]>>63
-	t[9] = t[9]<<1 | t[8]>>63
-	t[8] = t[8]<<1 | t[7]>>63
-	t[7] = t[7]<<1 | t[6]>>63
-	t[6] = t[6]<<1 | t[5]>>63
-	t[5] = t[5]<<1 | t[4]>>63
-	t[4] = t[4]<<1 | t[3]>>63
-	t[3] = t[3]<<1 | t[2]>>63
-	t[2] = t[2]<<1 | t[1]>>63
-	t[1] = t[1] << 1
+	// Row 4: a4 * a5 lands in words 9..10.
+	h5, l5 = bits.Mul64(a4, a5)
+	u9, c = bits.Add64(u9, l5, 0)
+	u10 := h5 + c
+
+	// Double the cross terms. Shifts keep the eleven words independent of
+	// each other, where an add chain would put a carry through all of them.
+	u11 := u10 >> 63
+	u10 = u10<<1 | u9>>63
+	u9 = u9<<1 | u8>>63
+	u8 = u8<<1 | u7>>63
+	u7 = u7<<1 | u6>>63
+	u6 = u6<<1 | u5>>63
+	u5 = u5<<1 | u4>>63
+	u4 = u4<<1 | u3>>63
+	u3 = u3<<1 | u2>>63
+	u2 = u2<<1 | u1>>63
+	u1 <<= 1
 
 	// Add the squares on the diagonal.
-	var hi, lo uint64
-	hi, t[0] = bits.Mul64(a[0], a[0])
-	t[1], c = bits.Add64(t[1], hi, 0)
-	hi, lo = bits.Mul64(a[1], a[1])
-	t[2], c = bits.Add64(t[2], lo, c)
-	t[3], c = bits.Add64(t[3], hi, c)
-	hi, lo = bits.Mul64(a[2], a[2])
-	t[4], c = bits.Add64(t[4], lo, c)
-	t[5], c = bits.Add64(t[5], hi, c)
-	hi, lo = bits.Mul64(a[3], a[3])
-	t[6], c = bits.Add64(t[6], lo, c)
-	t[7], c = bits.Add64(t[7], hi, c)
-	hi, lo = bits.Mul64(a[4], a[4])
-	t[8], c = bits.Add64(t[8], lo, c)
-	t[9], c = bits.Add64(t[9], hi, c)
-	hi, lo = bits.Mul64(a[5], a[5])
-	t[10], c = bits.Add64(t[10], lo, c)
-	t[11], _ = bits.Add64(t[11], hi, c)
+	s0h, s0l := bits.Mul64(a0, a0)
+	s1h, s1l := bits.Mul64(a1, a1)
+	s2h, s2l := bits.Mul64(a2, a2)
+	s3h, s3l := bits.Mul64(a3, a3)
+	s4h, s4l := bits.Mul64(a4, a4)
+	s5h, s5l := bits.Mul64(a5, a5)
+
+	t[0] = s0l
+	t[1], c = bits.Add64(u1, s0h, 0)
+	t[2], c = bits.Add64(u2, s1l, c)
+	t[3], c = bits.Add64(u3, s1h, c)
+	t[4], c = bits.Add64(u4, s2l, c)
+	t[5], c = bits.Add64(u5, s2h, c)
+	t[6], c = bits.Add64(u6, s3l, c)
+	t[7], c = bits.Add64(u7, s3h, c)
+	t[8], c = bits.Add64(u8, s4l, c)
+	t[9], c = bits.Add64(u9, s4h, c)
+	t[10], c = bits.Add64(u10, s5l, c)
+	t[11], _ = bits.Add64(u11, s5h, c)
+}
+
+// fieldSqr sets r = a^2 mod p, weakly reduced. It is sqr6 followed by reduce,
+// written as one function so that the twelve product words stay in registers
+// instead of going through memory between the two steps.
+func fieldSqr(r, a *[6]uint64) {
+	a0, a1, a2, a3, a4, a5 := a[0], a[1], a[2], a[3], a[4], a[5]
+
+	var d uint64
+
+	// Row 0: a0 * (a1..a5) lands in words 1..6.
+	h1, l1 := bits.Mul64(a0, a1)
+	h2, l2 := bits.Mul64(a0, a2)
+	h3, l3 := bits.Mul64(a0, a3)
+	h4, l4 := bits.Mul64(a0, a4)
+	h5, l5 := bits.Mul64(a0, a5)
+	u1 := l1
+	u2, c := bits.Add64(l2, h1, 0)
+	u3, c := bits.Add64(l3, h2, c)
+	u4, c := bits.Add64(l4, h3, c)
+	u5, c := bits.Add64(l5, h4, c)
+	u6 := h5 + c
+
+	// Row 1: a1 * (a2..a5) lands in words 3..7.
+	h2, l2 = bits.Mul64(a1, a2)
+	h3, l3 = bits.Mul64(a1, a3)
+	h4, l4 = bits.Mul64(a1, a4)
+	h5, l5 = bits.Mul64(a1, a5)
+	u3, c = bits.Add64(u3, l2, 0)
+	u4, c = bits.Add64(u4, l3, c)
+	u5, c = bits.Add64(u5, l4, c)
+	u6, c = bits.Add64(u6, l5, c)
+	u4, d = bits.Add64(u4, h2, 0)
+	u5, d = bits.Add64(u5, h3, d)
+	u6, d = bits.Add64(u6, h4, d)
+	u7 := h5 + c + d
+
+	// Row 2: a2 * (a3..a5) lands in words 5..8.
+	h3, l3 = bits.Mul64(a2, a3)
+	h4, l4 = bits.Mul64(a2, a4)
+	h5, l5 = bits.Mul64(a2, a5)
+	u5, c = bits.Add64(u5, l3, 0)
+	u6, c = bits.Add64(u6, l4, c)
+	u7, c = bits.Add64(u7, l5, c)
+	u6, d = bits.Add64(u6, h3, 0)
+	u7, d = bits.Add64(u7, h4, d)
+	u8 := h5 + c + d
+
+	// Row 3: a3 * (a4, a5) lands in words 7..9.
+	h4, l4 = bits.Mul64(a3, a4)
+	h5, l5 = bits.Mul64(a3, a5)
+	u7, c = bits.Add64(u7, l4, 0)
+	u8, c = bits.Add64(u8, l5, c)
+	u8, d = bits.Add64(u8, h4, 0)
+	u9 := h5 + c + d
+
+	// Row 4: a4 * a5 lands in words 9..10.
+	h5, l5 = bits.Mul64(a4, a5)
+	u9, c = bits.Add64(u9, l5, 0)
+	u10 := h5 + c
+
+	// Double the cross terms. Shifts keep the eleven words independent of
+	// each other, where an add chain would put a carry through all of them.
+	u11 := u10 >> 63
+	u10 = u10<<1 | u9>>63
+	u9 = u9<<1 | u8>>63
+	u8 = u8<<1 | u7>>63
+	u7 = u7<<1 | u6>>63
+	u6 = u6<<1 | u5>>63
+	u5 = u5<<1 | u4>>63
+	u4 = u4<<1 | u3>>63
+	u3 = u3<<1 | u2>>63
+	u2 = u2<<1 | u1>>63
+	u1 <<= 1
+
+	// Add the squares on the diagonal.
+	s0h, s0l := bits.Mul64(a0, a0)
+	s1h, s1l := bits.Mul64(a1, a1)
+	s2h, s2l := bits.Mul64(a2, a2)
+	s3h, s3l := bits.Mul64(a3, a3)
+	s4h, s4l := bits.Mul64(a4, a4)
+	s5h, s5l := bits.Mul64(a5, a5)
+
+	p0 := s0l
+	p1, c := bits.Add64(u1, s0h, 0)
+	p2, c := bits.Add64(u2, s1l, c)
+	p3, c := bits.Add64(u3, s1h, c)
+	p4, c := bits.Add64(u4, s2l, c)
+	p5, c := bits.Add64(u5, s2h, c)
+	p6, c := bits.Add64(u6, s3l, c)
+	p7, c := bits.Add64(u7, s3h, c)
+	p8, c := bits.Add64(u8, s4l, c)
+	p9, c := bits.Add64(u9, s4h, c)
+	p10, c := bits.Add64(u10, s5l, c)
+	p11, _ := bits.Add64(u11, s5h, c)
+
+	// Fold the high half down: r = lo + fieldC*hi, again as two carry
+	// chains. Each high word of a product by fieldC is below 2^28, so the
+	// overflow is below 2^29 and one more single-word fold finishes.
+	h0, l0 := bits.Mul64(p6, fieldC)
+	h1, l1 = bits.Mul64(p7, fieldC)
+	h2, l2 = bits.Mul64(p8, fieldC)
+	h3, l3 = bits.Mul64(p9, fieldC)
+	h4, l4 = bits.Mul64(p10, fieldC)
+	h5, l5 = bits.Mul64(p11, fieldC)
+
+	p0, c = bits.Add64(p0, l0, 0)
+	p1, c = bits.Add64(p1, l1, c)
+	p2, c = bits.Add64(p2, l2, c)
+	p3, c = bits.Add64(p3, l3, c)
+	p4, c = bits.Add64(p4, l4, c)
+	p5, c = bits.Add64(p5, l5, c)
+
+	p1, d = bits.Add64(p1, h0, 0)
+	p2, d = bits.Add64(p2, h1, d)
+	p3, d = bits.Add64(p3, h2, d)
+	p4, d = bits.Add64(p4, h3, d)
+	p5, d = bits.Add64(p5, h4, d)
+	c += h5 + d
+
+	p0, c = bits.Add64(p0, c*fieldC, 0)
+	p1, c = bits.Add64(p1, 0, c)
+	p2, c = bits.Add64(p2, 0, c)
+	p3, c = bits.Add64(p3, 0, c)
+	p4, c = bits.Add64(p4, 0, c)
+	p5, c = bits.Add64(p5, 0, c)
+
+	// A carry here means the sum wrapped past 2^384, which leaves a value
+	// below the amount just added. Adding fieldC once more cannot carry.
+	p0 += c * fieldC
+
+	r[0], r[1], r[2], r[3], r[4], r[5] = p0, p1, p2, p3, p4, p5
 }
 
 // reduce sets r to a weakly reduced representative of the 768-bit value t.
 func reduce(r *[6]uint64, t *[12]uint64) {
-	// First fold: r = lo + fieldC*hi, with the overflow left in c.
-	var c uint64
-	c, r[0] = mulAdd(t[6], fieldC, t[0], 0)
-	c, r[1] = mulAdd(t[7], fieldC, t[1], c)
-	c, r[2] = mulAdd(t[8], fieldC, t[2], c)
-	c, r[3] = mulAdd(t[9], fieldC, t[3], c)
-	c, r[4] = mulAdd(t[10], fieldC, t[4], c)
-	c, r[5] = mulAdd(t[11], fieldC, t[5], c)
+	// First fold: r = lo + fieldC*hi. The low and high words of the six
+	// products go in as two carry chains, as in mul6.
+	h0, l0 := bits.Mul64(t[6], fieldC)
+	h1, l1 := bits.Mul64(t[7], fieldC)
+	h2, l2 := bits.Mul64(t[8], fieldC)
+	h3, l3 := bits.Mul64(t[9], fieldC)
+	h4, l4 := bits.Mul64(t[10], fieldC)
+	h5, l5 := bits.Mul64(t[11], fieldC)
+
+	var c, d uint64
+	r0, c := bits.Add64(t[0], l0, 0)
+	r1, c := bits.Add64(t[1], l1, c)
+	r2, c := bits.Add64(t[2], l2, c)
+	r3, c := bits.Add64(t[3], l3, c)
+	r4, c := bits.Add64(t[4], l4, c)
+	r5, c := bits.Add64(t[5], l5, c)
+
+	r1, d = bits.Add64(r1, h0, 0)
+	r2, d = bits.Add64(r2, h1, d)
+	r3, d = bits.Add64(r3, h2, d)
+	r4, d = bits.Add64(r4, h3, d)
+	r5, d = bits.Add64(r5, h4, d)
+	r[0], r[1], r[2], r[3], r[4], r[5] = r0, r1, r2, r3, r4, r5
+
+	// Each high word is below 2^28, so the overflow is below 2^29.
+	c += h5 + d
 
 	// Second fold: c is below 2^29, so c*fieldC fits in one word.
 	foldCarry(r, c)
@@ -166,6 +381,9 @@ func foldCarry(r *[6]uint64, c uint64) {
 
 // Mul sets f = a*b and returns f.
 func (f *FieldVal) Mul(a, b *FieldVal) *FieldVal {
+	// Fusing the product and the reduction, as fieldSqr does, was measured
+	// slower here: the full product needs more live words than there are
+	// registers.
 	var t [12]uint64
 	mul6(&t, &a.n, &b.n)
 	reduce(&f.n, &t)
@@ -175,9 +393,7 @@ func (f *FieldVal) Mul(a, b *FieldVal) *FieldVal {
 
 // Square sets f = a^2 and returns f.
 func (f *FieldVal) Square(a *FieldVal) *FieldVal {
-	var t [12]uint64
-	sqr6(&t, &a.n)
-	reduce(&f.n, &t)
+	fieldSqr(&f.n, &a.n)
 
 	return f
 }
@@ -201,7 +417,16 @@ func (f *FieldVal) Add(a, b *FieldVal) *FieldVal {
 	f.n[3], c = bits.Add64(a.n[3], b.n[3], c)
 	f.n[4], c = bits.Add64(a.n[4], b.n[4], c)
 	f.n[5], c = bits.Add64(a.n[5], b.n[5], c)
-	foldCarry(&f.n, c)
+
+	// This is foldCarry written out, since the call is not inlined and
+	// addition is common enough for the call to show in profiles.
+	f.n[0], c = bits.Add64(f.n[0], c*fieldC, 0)
+	f.n[1], c = bits.Add64(f.n[1], 0, c)
+	f.n[2], c = bits.Add64(f.n[2], 0, c)
+	f.n[3], c = bits.Add64(f.n[3], 0, c)
+	f.n[4], c = bits.Add64(f.n[4], 0, c)
+	f.n[5], c = bits.Add64(f.n[5], 0, c)
+	f.n[0] += c * fieldC
 
 	return f
 }

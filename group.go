@@ -89,7 +89,7 @@ func (p *JacobianPoint) Affine() AffinePoint {
 	}
 
 	var zi, zi2, zi3 FieldVal
-	zi.Inverse(&p.Z)
+	zi.InverseVar(&p.Z)
 	zi2.Square(&zi)
 	zi3.Mul(&zi2, &zi)
 
@@ -115,10 +115,11 @@ func (p *JacobianPoint) Double(a *JacobianPoint) *JacobianPoint {
 	B.Square(&a.Y)
 	C.Square(&B)
 
-	// D = 2*((X + B)^2 - A - C) = 4*X*Y^2.
-	D.Add(&a.X, &B)
-	D.Square(&D).Sub(&D, &A).Sub(&D, &C)
-	D.Double(&D)
+	// D = 4*X*Y^2. The usual trick of trading this multiplication for a
+	// squaring, D = 2*((X + B)^2 - A - C), costs three more additions, and
+	// with saturated limbs an addition is a quarter of a multiplication.
+	D.Mul(&a.X, &B)
+	D.MulInt(&D, 4)
 
 	E.MulInt(&A, 3)
 	F.Square(&E)
@@ -185,10 +186,10 @@ func (p *JacobianPoint) addAffineZR(a *JacobianPoint, b *AffinePoint,
 		zr.Double(&h)
 	}
 
-	// Z3 = (Z1 + H)^2 - Z1Z1 - HH = 2*Z1*H.
+	// Z3 = 2*Z1*H, as a multiplication for the same reason as in Double.
 	var z3 FieldVal
-	z3.Add(&a.Z, &h)
-	z3.Square(&z3).Sub(&z3, &z1z1).Sub(&z3, &hh)
+	z3.Mul(&a.Z, &h)
+	z3.Double(&z3)
 
 	// X3 = r^2 - J - 2V.
 	var x3 FieldVal
@@ -342,7 +343,7 @@ func batchAffine(in []JacobianPoint) []AffinePoint {
 	}
 
 	var inv FieldVal
-	inv.Inverse(&prefix[len(in)-1])
+	inv.InverseVar(&prefix[len(in)-1])
 	for i := len(in) - 1; i >= 0; i-- {
 		// zi is 1/Z_i, and inv becomes the inverse of the shorter prefix.
 		var zi, zi2 FieldVal

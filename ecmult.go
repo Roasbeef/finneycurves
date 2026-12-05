@@ -359,9 +359,12 @@ func (s *stream) add(acc *JacobianPoint, bit int, globalZ *FieldVal) {
 // one run of about 193 doublings, and each contributes a table addition
 // wherever its wNAF digit is nonzero. Either a or b may be nil.
 func DoubleScalarMult(a *Scalar, p *AffinePoint, b *Scalar) JacobianPoint {
+	// The streams are indexed directly, not through a slice of the array.
+	// Storing the table slices through a slice makes the compiler move
+	// both tables to the heap.
 	var (
 		streams  [4]stream
-		used     = streams[:0]
+		n        int
 		tbl, lam [tableSizeP]AffinePoint
 		globalZ  FieldVal
 		haveP    = a != nil && !a.IsZero() && !p.Infinity
@@ -378,37 +381,36 @@ func DoubleScalarMult(a *Scalar, p *AffinePoint, b *Scalar) JacobianPoint {
 			lam[i].Y = tbl[i].Y
 		}
 
-		used = used[:2]
-		used[0].table, used[0].neg = tbl[:], neg1
-		used[0].len = wnaf(&used[0].naf, &k1, windowP)
-		used[1].table, used[1].neg = lam[:], neg2
-		used[1].len = wnaf(&used[1].naf, &k2, windowP)
+		streams[0].table, streams[0].neg = tbl[:], neg1
+		streams[0].len = wnaf(&streams[0].naf, &k1, windowP)
+		streams[1].table, streams[1].neg = lam[:], neg2
+		streams[1].len = wnaf(&streams[1].naf, &k2, windowP)
+		n = 2
 	}
 
 	if b != nil && !b.IsZero() {
 		genOnce.Do(initTables)
 		k1, k2, neg1, neg2 := splitLambda(b)
 
-		n := len(used)
-		used = used[:n+2]
-		used[n].table, used[n].neg = genTable, neg1
-		used[n].len = wnaf(&used[n].naf, &k1, windowG)
-		used[n].scaled = haveP
-		used[n+1].table, used[n+1].neg = genTableLam, neg2
-		used[n+1].len = wnaf(&used[n+1].naf, &k2, windowG)
-		used[n+1].scaled = haveP
+		streams[n].table, streams[n].neg = genTable, neg1
+		streams[n].len = wnaf(&streams[n].naf, &k1, windowG)
+		streams[n].scaled = haveP
+		streams[n+1].table, streams[n+1].neg = genTableLam, neg2
+		streams[n+1].len = wnaf(&streams[n+1].naf, &k2, windowG)
+		streams[n+1].scaled = haveP
+		n += 2
 	}
 
 	top := 0
-	for i := range used {
-		top = max(top, used[i].len)
+	for i := 0; i < n; i++ {
+		top = max(top, streams[i].len)
 	}
 
 	acc := JacobianPoint{Infinity: true}
 	for bit := top - 1; bit >= 0; bit-- {
 		acc.Double(&acc)
-		for i := range used {
-			used[i].add(&acc, bit, &globalZ)
+		for i := 0; i < n; i++ {
+			streams[i].add(&acc, bit, &globalZ)
 		}
 	}
 	if haveP && !acc.Infinity {
