@@ -20,3 +20,10 @@ import K384
 #print axioms K384.TwistOptimal.lattice_kernel
 #print axioms K384.TwistOptimal.reconstruct
 #print axioms K384.TwistOptimal.split_bounds
+
+#print axioms K384.TwistOptimalB7.field_fold
+#print axioms K384.TwistOptimalB7.cube_roots
+#print axioms K384.TwistOptimalB7.lattice_det
+#print axioms K384.TwistOptimalB7.lattice_kernel
+#print axioms K384.TwistOptimalB7.reconstruct
+#print axioms K384.TwistOptimalB7.split_bounds
