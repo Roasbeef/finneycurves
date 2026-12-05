@@ -13,3 +13,10 @@ import K384
 #print axioms K384.Preferred.lattice_kernel
 #print axioms K384.Preferred.reconstruct
 #print axioms K384.Preferred.split_bounds
+
+#print axioms K384.TwistOptimal.field_fold
+#print axioms K384.TwistOptimal.cube_roots
+#print axioms K384.TwistOptimal.lattice_det
+#print axioms K384.TwistOptimal.lattice_kernel
+#print axioms K384.TwistOptimal.reconstruct
+#print axioms K384.TwistOptimal.split_bounds
