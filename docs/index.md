@@ -15,7 +15,7 @@ of changes is in [log.md](log.md).
 - [Smallest-c curve](wiki/curves/smallest-c.md): `p = 2³⁸⁴ − 464,289`, twist 9 × P381. The original preferred candidate.
 - [Twist-optimal curve with b = 11](wiki/curves/twist-optimal-b11.md): `p = 2³⁸⁴ − 3,474,933`. First twist-optimal curve when `b` is free.
 - [Lean-certified curve](wiki/curves/lean-certified.md): `p = 2³⁸⁴ − 2¹⁹² − 7,036,553`. The only one with a full machine-checked group order.
-- [512-bit candidate](wiki/curves/secp512k1-candidate.md): `p = 2⁵¹² − 314,258,493`, twist 3 × P511. First hit of the main rule at 512 bits. Not implemented.
+- [512-bit candidate](wiki/curves/secp512k1-candidate.md): `p = 2⁵¹² − 314,258,493`, twist 3 × P511. First hit of the main rule at 512 bits. Parameters proven in Lean, not implemented.
 
 ## Concepts
 
@@ -41,7 +41,7 @@ of changes is in [log.md](log.md).
 ## Verification
 
 - [Verification status](wiki/verification/status.md): which claim is checked by Go, Lean or PARI/GP, and what was actually run.
-- [Lean proofs](wiki/verification/lean-proofs.md): what the Lean project proves for each curve, including the main curve's group order and embedding degree, and how to run it.
+- [Lean proofs](wiki/verification/lean-proofs.md): what the Lean project proves for each curve, including the group order and embedding degree of the main curve and of the 512-bit candidate, and how to run it.
 - [Lean proofs of the limb arithmetic](wiki/verification/limb-proofs.md): the model extracted from the Go, the nineteen theorems about field and scalar code, what they rest on, and what they leave out.
 - [The Goose and Perennial link](wiki/verification/goose-link.md): Goose's translation of `field.go`, the weakest-precondition proof that `foldCarry` matches the limb model, how the package is built and what it rests on.
 

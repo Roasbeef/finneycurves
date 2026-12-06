@@ -127,8 +127,8 @@ unless that changes.
 
 ## The 512-bit candidate
 
-The [512-bit candidate](curves/secp512k1-candidate.md) is parameters only.
-There is no eight-limb implementation, no Lean proof of its group order, and
-no timing. Its embedding degree is `n − 1` by a PARI/GP check, with no Lean
-proof.
+The [512-bit candidate](curves/secp512k1-candidate.md) has its parameters
+proven in Lean and checked by `verify.gp`, and nothing else. There is no
+eight-limb implementation, so no limb proofs and no timing. The
+implementation notes on its page are choices that haven't been tested.
 Whether the project should carry a 512-bit curve at all is undecided.

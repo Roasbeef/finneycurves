@@ -2,7 +2,7 @@
 title: Verification status
 type: verification
 updated: 2026-12-05
-sources: [lean-goose/Audit.lean, docs/raw/2026-12-06-second-review.md, lean/K384/Limbs/Field.lean, lean/K384/Limbs/Scalar.lean, limbmodel_test.go, lean/K384/Main.lean, lean/K384/SplitReciprocal.lean, cmd/k384/main.go, secp384k1_test.go, lean/Audit.lean, verify.gp, docs/raw/2026-12-05-implementation-review.md]
+sources: [lean-goose/Audit.lean, docs/raw/2026-12-06-second-review.md, lean/K384/Limbs/Field.lean, lean/K384/Limbs/Scalar.lean, limbmodel_test.go, lean/K384/Main.lean, lean/K384/SplitReciprocal.lean, cmd/k384/main.go, secp384k1_test.go, lean/Audit.lean, verify.gp, docs/raw/2026-12-05-implementation-review.md, lean/K512/Curve.lean, lean/K512/Glv.lean]
 ---
 
 # Verification status
@@ -25,6 +25,13 @@ rests on which.
 | Main curve: field and scalar limb arithmetic (19 functions) returns the right residues | differential tests | **proven**, for a model extracted from the Go | no |
 | Main curve: `foldCarry`, as Goose translates the Go source, computes what the extracted model says | differential tests | **proven** in `lean-goose/` | no |
 | Main curve: the rest of the limb code matches `math/big` | differential tests | no | no |
+| 512-bit candidate: p, n prime | probabilistic | **proven** | proven (`isprime`) |
+| 512-bit candidate: group order = n, cofactor 1 | CM + order-n point | **proven** | CM count, and Hasse + random points |
+| 512-bit candidate: twist order = 3·m | checked by `k384 params` | **proven** | CM count, and Hasse + random points |
+| 512-bit candidate: m is a 511-bit prime | probabilistic | no | proven (`isprime`) |
+| 512-bit candidate: field fold, β, λ, lattice, split below 2²⁵⁶ | checked by `k384 params` | **proven** | checked |
+| 512-bit candidate: embedding degree is n − 1 | no, only above 100,000 | **proven** | checked, given the factors of n − 1 |
+| 512-bit candidate: 2-cycle partner `y² = x³ + 7` over F_n has p points | checked by `k384 params` | no | Hasse + random points |
 | b = 11 curve: p, n prime, group order, twist | as the Go column above | no | as the PARI column above |
 | b = 11 curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | checked |
 | Smallest-c: p, n prime, group order, twist = 9 × P381 | as the Go column above | no | as the PARI column above |
@@ -34,8 +41,12 @@ rests on which.
 
 The curve pages are [secp384k1](../curves/secp384k1.md),
 [b = 11](../curves/twist-optimal-b11.md),
-[smallest-c](../curves/smallest-c.md) and
-[Lean-certified](../curves/lean-certified.md).
+[smallest-c](../curves/smallest-c.md),
+[Lean-certified](../curves/lean-certified.md) and the
+[512-bit candidate](../curves/secp512k1-candidate.md). The 512-bit rows have
+no limb-code entries because that curve isn't implemented, and
+`k384 verify` doesn't cover it: its Go checks are the ones `k384 params`
+runs.
 
 ## What the entries mean
 
@@ -74,9 +85,9 @@ multiple of `q` in the Hasse interval. So the group order is `N`.
 
 `go test ./...` passes, with and without `GOEXPERIMENT=simd`.
 `go run ./cmd/k384 verify` passes all 27 checks. `gp -fq verify.gp`
-(PARI/GP 2.19.1) passes for all four curves and for the embedding degree.
-The Lean project builds on Lean 4.36.0 with mathlib v4.36.0 (6,458 jobs),
-and the audit's 62 lines show only `propext`, `Classical.choice` and
+(PARI/GP 2.19.1) passes for all five curves, both embedding degrees and the
+512-bit partner. The Lean project builds on Lean 4.36.0 with mathlib v4.36.0
+(6,471 jobs), and the audit's 76 lines show only `propext`, `Classical.choice` and
 `Quot.sound`, with no `sorryAx`.
 
 ## The reviews

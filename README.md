@@ -85,8 +85,11 @@ The [Schnorr page](docs/wiki/implementation/schnorr.md) has the details.
     GLV split the Go code computes stays below 2¹⁹², that the extracted
     field and scalar limb code returns the right residues
     ([limb proofs](docs/wiki/verification/limb-proofs.md)), a full
-    group-order proof for the first candidate, and field-reduction + GLV
-    proofs for the other two.
+    group-order proof for the first candidate, field-reduction + GLV
+    proofs for the other two, and the group order, embedding degree and GLV
+    proofs for a
+    [512-bit candidate](docs/wiki/curves/secp512k1-candidate.md) that the Go
+    code doesn't implement.
   * `lean-goose/` is a second Lean package that links the Go source to those
     proofs through [Goose and Perennial](docs/wiki/verification/goose-link.md).
     It holds Goose's translation of `field.go` and a proof that the

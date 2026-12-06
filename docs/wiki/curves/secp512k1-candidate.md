@@ -2,15 +2,16 @@
 title: 512-bit candidate (c = 314,258,493)
 type: curve
 updated: 2026-12-05
-sources: [cmd/k384/main.go, docs/raw/data/p512-c-upto-1e9-pmod4-3.tsv, docs/raw/2026-12-05-p512-check.gp, docs/raw/2026-12-05-p512-check.out, docs/raw/2026-12-05-p512-embedding.gp, docs/raw/2026-12-05-p512-embedding.out]
+sources: [cmd/k384/main.go, docs/raw/data/p512-c-upto-1e9-pmod4-3.tsv, docs/raw/2026-12-05-p512-check.gp, docs/raw/2026-12-05-p512-check.out, docs/raw/2026-12-05-p512-embedding.gp, docs/raw/2026-12-05-p512-embedding.out, lean/K512/Curve.lean, lean/K512/Glv.lean, lean/scripts/gen_k512.py, verify.gp]
 ---
 
 # 512-bit candidate (c = 314,258,493)
 
 `y² = x³ + 7` over `p = 2⁵¹² − 314,258,493`. This is the first hit of the
 [main curve](secp384k1.md)'s rule when the field is 512 bits wide instead of
-384. It's a candidate only: the Go package doesn't implement it, and nothing
-about it is proven in Lean.
+384. It's a candidate only: the Go package doesn't implement it. Its
+parameters are proven in Lean and checked by `verify.gp`, as described
+below.
 
 ## Parameters
 
@@ -59,7 +60,7 @@ width, which is the same shape as the main curve's 193.
 | `p mod 8` | 3 | 7 |
 | Generator | `x = 2` | `x = 1` |
 | 2-cycle partner | `y² = x³ + 7` over F_n | `y² = x³ + 5` over F_n |
-| Embedding degree | `n − 1`, checked by PARI/GP | `n − 1`, proven in Lean |
+| Embedding degree | `n − 1`, proven in Lean | `n − 1`, proven in Lean |
 
 Two is not a square when `p ≡ 3 (mod 8)`, so `1 + 7 = 8` isn't one either
 and `x = 1` is not on the curve. The generator is the point with the smallest
@@ -77,41 +78,143 @@ modulo `n`. Showing that needs the factorization of `n − 1`, which is
   · 505473322509574649 · P306
 ```
 
-where P306 is a 306-bit prime. GMP-ECM pulled out the 54-bit factor at
-`B1 = 10⁵` in about a second, and PARI/GP's `factor` then finished the rest.
+where P306 is a 306-bit prime. PARI/GP's `factor` returns this in a few
+seconds.
 The script `docs/raw/2026-12-05-p512-embedding.gp` proves each factor prime
 with `isprime`, checks the product, and checks that `p` raised to
 `(n − 1)/q` is not 1 modulo `n` for every prime factor `q`. Its output is
-beside it. This is a PARI/GP check, not a Lean proof. A pairing would map the
+beside it. The same factorization drives the Lean proof described below. A
+pairing would map the
 curve into a field whose elements take more than 2⁵²⁰ bits to write down, so
 the MOV and Frey-Rück reductions don't apply.
 
 ## What was checked
+
+Three tools cover the parameters, the same three as for the main curve
+([verification status](../verification/status.md)).
 
 `k384 params` derives the order from the
 [CM formulas](../concepts/cm-order-computation.md), confirms it with a point
 of that order, and checks the GLV constants and the split bound with exact
 integers.
 
-A separate PARI/GP script, `docs/raw/2026-12-05-p512-check.gp`, was run once
-and its output is beside it. `isprime` proves `p`, `n` and the twist's
-511-bit factor prime. `n·G` is the identity and `ellcard` returns `n`. A
-random point on the twist is killed by three times the 511-bit prime and not
-by `n`. A random point of `y² = x³ + 7` over F_n is killed by `p`. The
-script also factors the other five orders of `j = 0` curves over this field
-up to 10⁶: every one has a small factor, the same as at 384 bits, so an
-implementation has to validate points.
+`verify.gp` has a block for this curve. It runs the same `koblitzk` routine
+as the 384-bit curves with the width set to 512: `isprime` on `p`, `n` and
+the twist's 511-bit factor, the orders by `ellcard` and again by Hasse's
+bound with random points, the generator, and the GLV constants. A second
+block checks the embedding degree from the factorization above and checks
+that `y² = x³ + 7` over F_n has `p` points. It was run on 2026-12-05 and
+passes.
+
+The one-off script `docs/raw/2026-12-05-p512-check.gp` also factors the
+other five orders of `j = 0` curves over this field up to 10⁶. Every one has
+a small factor, the same as at 384 bits, so an implementation has to
+validate points.
+
+## Lean proofs
+
+The proofs are a second Lean library, `K512`, in the same Lake package as
+the main curve's. `lean/K512/Curve.lean` proves the same statements as the
+main curve's `Main.lean`, with no hypotheses:
+
+| Theorem | Statement |
+|---|---|
+| `p_prime`, `n_prime` | `p` and `n` are prime |
+| `generator_order` | `G = (2, Gy)` has order `n` |
+| `group_order` | the curve has exactly `n` points |
+| `cofactor_one` | the cofactor is 1 |
+| `twist_group_order` | `y² = x³ − 7` has exactly `3·m` points, with `m = (2p + 2 − n)/3` |
+| `embedding_degree` | the order of `p` modulo `n` is `n − 1` |
+
+The route is the main curve's ([Lean proofs](../verification/lean-proofs.md))
+with the two primes trading places. There, `p − 1` factored easily and
+`n − 1` didn't, so `p` got the Lucas-Pratt certificate and `n` was proven
+prime from a chain on the partner curve. Here `p − 1` has a 139-digit
+composite factor that wasn't split, and `n − 1` is fully factored. So `n`
+gets the Lucas-Pratt certificate, and `p` is proven prime by the
+Goldwasser-Kilian criterion from the curve itself: the generator is killed
+by the prime `n` modulo `p`, and `n` is far above `2√p + 1`. One chain does
+two jobs, and no partner chain is needed.
+
+`lean/K512/Glv.lean` proves `field_fold`, `cube_roots`, `lattice_det`,
+`lattice_kernel`, `reconstruct` and `split_bounds` for this curve, with the
+split bound at 2²⁵⁶. It is generated by
+`go run ./cmd/k384 lean -k 512 -c 314258493 -b 7 -name Glv -ns K512.Glv`.
+
+`lean/scripts/gen_k512.py` regenerates the certificate file and the two
+chains. All fourteen theorems are in `lean/Audit.lean`, and on 2026-12-05
+the audit showed only the standard axioms for them.
+
+Not proven in Lean: that the twist's 511-bit factor `m` is prime, that the
+partner curve over F_n has `p` points, and anything about limb code, since
+there is none. PARI/GP covers the first two.
+
+## Implementation notes
+
+None of this is built. These are the choices the existing code points to,
+with the reason for each.
+
+**Field limbs.** Eight saturated 64-bit limbs, the same layout as the main
+curve's six ([field arithmetic](../implementation/field-arithmetic.md)).
+512 is a multiple of 64, so no bit is wasted. The alternatives need more
+word products: nine 57-bit limbs take 81 against 64, and ten 52-bit limbs
+take 100. The 52-bit layout is the one AVX-512 IFMA is built for, so it
+would be the thing to measure if a vector multiplier were ever tried. At 384
+bits the vector multiplier lost to scalar code on arm64
+([SIMD](../implementation/simd.md)).
+
+**Multiplication and squaring.** The row-by-row product with two carry
+chains per row carries over unchanged, with eight rows of eight. Squaring
+takes 28 cross products and 8 diagonal squares, 36 word products against 64.
+Karatsuba isn't expected to pay at eight limbs, but nobody has measured it.
+
+**Reduction.** `2⁵¹² ≡ 314258493 (mod p)`, so a 1,024-bit product folds
+with eight single-word multiplies and two carry chains. The constant has 29
+bits, so the carry out of that fold is below 2³⁰ and folds with one more
+multiply. The bound the main curve's `foldCarry` proof needs,
+`(c + 1)·314258493 ≤ 2⁶⁴` for a carry `c`, holds with room to spare. Weak
+reduction works the same way: results stay below 2⁵¹² and only comparison
+and serialization normalize.
+
+**Scalars.** Eight limbs, fully reduced. The complement `2⁵¹² − n` has 257
+bits, so it takes five limbs, where the main curve's 193-bit complement
+takes four ([scalar arithmetic](../implementation/scalar-arithmetic.md)).
+Each fold round shrinks the value by 255 bits, a little under four limbs,
+where the main curve's shrinks it by 191. How many rounds a 1,024-bit
+product needs has not been worked out.
+
+**GLV and the tables.** Split halves are below 2²⁵⁶, proven above, so each
+half is four limbs. The reciprocal constants for the Go-style split would be
+recomputed at a 768-bit shift, and the main curve's `SplitReciprocal` proof
+would be redone for them. Table entries are 128 bytes per affine point. A
+fixed-base table of 4-bit digits has 128 windows where the main curve has
+96. The masked constant-time lookup is where Go's `simd` package won at 384
+bits, on arm64 with two limbs per vector. A coordinate here is eight limbs,
+which is one AVX-512 register, but the project has never measured AVX-512.
+
+**Inversion.** Safegcd with nine signed 62-bit limbs, where the main curve
+uses seven ([inversion](../implementation/inversion.md)). The Bernstein-Yang
+bound `⌊(49d + 57)/17⌋` gives 1,479 divsteps for `d = 512`, which is 24
+batches of 62 where the main curve has 18.
+
+**Square roots and the generator.** `p ≡ 3 (mod 4)`, so a square root is
+one exponentiation by `(p + 1)/4`. The generator is `x = 2`, not `x = 1`.
+
+**Schnorr.** The main curve's scheme with every size scaled: SHA-512 for
+the tagged hashes, 64-byte x-only keys and 128-byte signatures.
+
+**Proofs.** The limb proofs are about a model extracted from the Go source
+and refer to its bindings, so each of the nineteen would be redone at eight
+limbs ([limb proofs](../verification/limb-proofs.md)). The parameter proofs
+above don't depend on the implementation and would stand as they are.
 
 ## What it would cost
 
-Keys would be 64 bytes x-only or 65 compressed, and signatures 128 bytes.
-The field takes eight 64-bit limbs instead of six, so the limb code, the
-[inverse](../implementation/inversion.md)'s batch count and every
-[limb proof](../verification/limb-proofs.md) would have to be redone at the
-new width. No timing exists. Schoolbook multiplication grows with the square
-of the limb count and scalars get a third longer, which suggests a point
-multiplication around 2.4 times the cost of secp384k1's. That figure is an
-estimate from operation counts, not a measurement.
+Keys would be 64 bytes x-only or 65 compressed, and signatures 128 bytes. No
+timing exists. Schoolbook multiplication grows with the square of the limb
+count and scalars get a third longer, which suggests a point multiplication
+around 2.4 times the cost of secp384k1's. That figure is an estimate from
+operation counts, not a measurement.
 
 ## Other full-rule hits
 

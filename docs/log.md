@@ -224,3 +224,30 @@ embedding degree is `n − 1`. The script and its output are kept as
 `docs/raw/2026-12-05-p512-embedding.gp` and `.out`. This corrects the
 previous entry's "only shown to exceed 100,000". Not proven in Lean.
 Pages: curves/secp512k1-candidate, open-questions.
+
+## [2026-12-05] change | Lean and PARI/GP proofs for the 512-bit candidate
+
+Added a second Lean library, `K512`, in the `lean/` package.
+`lean/K512/Curve.lean` proves `p_prime`, `n_prime`, `generator_order`,
+`group_order`, `cofactor_one`, `twist_group_order` and `embedding_degree`
+for `p = 2⁵¹² − 314,258,493`, and `K512/Glv.lean` the six GLV theorems.
+`n` has a Lucas-Pratt certificate and `p` is proven prime from the generator
+chain, the reverse of the main curve, because `p − 1` didn't factor and
+`n − 1` did. `lean/scripts/gen_k512.py` generates the certificate and the
+two chains, and `k384 lean` gained `-k` and `-ns` flags. `gen_main.py`'s
+chain writer takes the script name as a parameter, with no change to its
+output. `verify.gp` gained `koblitzk` with the width as a parameter and two
+blocks for the 512-bit curve. Ran `lake build` (6,471 jobs) and
+`lake env lean Audit.lean` (76 lines, standard axioms only),
+`gp -fq verify.gp`, `go test ./...` and `k384 verify`. `lean-goose/` was not
+rebuilt. The candidate page gained implementation notes, which describe
+choices and not built code.
+
+An independent review found no soundness problem and three inaccuracies in
+the new text, all fixed: the scalar fold shrinks by about four limbs per
+round, not three; the note on vector lookups implied a measured AVX-512
+result; and GMP-ECM is not needed for `n − 1`. That last one corrects the
+previous entry and the candidate page as first pushed: PARI/GP's `factor`
+returns the whole factorization in a few seconds.
+Pages: curves/secp512k1-candidate, verification/lean-proofs,
+verification/status, open-questions.
