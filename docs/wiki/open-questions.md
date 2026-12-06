@@ -124,3 +124,11 @@ unless that changes.
 | A signature scheme | BIP340-shaped Schnorr | [Schnorr](implementation/schnorr.md) |
 | The exact embedding degree | `n − 1`, proven in Lean once GMP-ECM factored `n − 1` | [Lean proofs](verification/lean-proofs.md) |
 | Tie the limb code to the proofs | done for 19 field and scalar functions, through an extracted model | [limb proofs](verification/limb-proofs.md) |
+
+## The 512-bit candidate
+
+The [512-bit candidate](curves/secp512k1-candidate.md) is parameters only.
+There is no eight-limb implementation, no Lean proof of its group order, and
+no timing. Its embedding degree is known to exceed 100,000 but isn't shown
+to be `n − 1`, because the 496-bit cofactor of `n − 1` hasn't been factored.
+Whether the project should carry a 512-bit curve at all is undecided.

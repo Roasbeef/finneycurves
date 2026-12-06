@@ -198,3 +198,18 @@ with `foldCarry_spec`. The audit prints only the standard axioms. The other
 committed translation byte for byte.
 Pages: verification/goose-link (new), verification/limb-proofs,
 verification/status, open-questions.
+
+## [2026-12-05] ingest | 512-bit scan and first full-rule hit
+
+Ran `k384 search -k 512 -pmod4 3` for every `c` up to 10⁹, 12,103 rows, kept
+as `docs/raw/data/p512-c-upto-1e9-pmod4-3.tsv`. The main curve's rule has
+its first 512-bit hit at `c = 314,258,493`, with six more below 10⁹.
+`k384 params -k 512 -c 314258493 -b 7` passes, and reports a `b = 7` cycle
+partner. A one-off PARI/GP script and its output are kept as
+`docs/raw/2026-12-05-p512-check.gp` and `.out`: primality of `p`, `n` and the
+twist's 511-bit factor, the order by `ellcard`, the twist and the partner by
+random points, and small factors of the other five orders. The embedding
+degree is only shown to exceed 100,000. Nothing was implemented or proven in
+Lean for this curve.
+Pages: curves/secp512k1-candidate (new), concepts/selection-rules,
+concepts/two-cycle, sources/search-data, open-questions.

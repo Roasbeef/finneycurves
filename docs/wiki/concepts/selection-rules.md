@@ -52,8 +52,23 @@ recorded on that page.
 The [Lean-certified curve](../curves/lean-certified.md) uses
 `2³⁸⁴ − 2¹⁹² − c` for a reason specific to its proof.
 
+## The same rules at 512 bits
+
+The scan was repeated with `p = 2⁵¹² − c`, `p ≡ 3 (mod 4)` only, for every
+`c` up to 10⁹. Each rule's first hit:
+
+| Rule | First c | Note |
+|---|---:|---|
+| `b = 7`, no twist requirement | 521,577 | twist is 3 times a composite |
+| Twist = 3 × prime, any `b` | 115,401,765 | `b = 3` |
+| Twist = 3 × prime, `b = 7` | 314,258,493 | [512-bit candidate](../curves/secp512k1-candidate.md) |
+
+The last row is the main curve's rule. Its first hit also has a `b = 7`
+[2-cycle partner](two-cycle.md), which the rule doesn't ask for.
+
 ## How far the scans went
 
 Every odd `c` up to 10⁸, and every `c` with `p ≡ 3 (mod 4)` from 10⁸ to 10⁹.
 The output is in `docs/raw/data` and summarized on the
-[search data](../sources/search-data.md) page.
+[search data](../sources/search-data.md) page. The 512-bit scan covered
+every `c` with `p ≡ 3 (mod 4)` up to 10⁹.

@@ -15,6 +15,7 @@ of changes is in [log.md](log.md).
 - [Smallest-c curve](wiki/curves/smallest-c.md): `p = 2³⁸⁴ − 464,289`, twist 9 × P381. The original preferred candidate.
 - [Twist-optimal curve with b = 11](wiki/curves/twist-optimal-b11.md): `p = 2³⁸⁴ − 3,474,933`. First twist-optimal curve when `b` is free.
 - [Lean-certified curve](wiki/curves/lean-certified.md): `p = 2³⁸⁴ − 2¹⁹² − 7,036,553`. The only one with a full machine-checked group order.
+- [512-bit candidate](wiki/curves/secp512k1-candidate.md): `p = 2⁵¹² − 314,258,493`, twist 3 × P511. First hit of the main rule at 512 bits. Not implemented.
 
 ## Concepts
 

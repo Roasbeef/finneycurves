@@ -79,3 +79,11 @@ Nothing in the repo implements a partner curve. The field F_n has no pseudo-Mers
 arithmetic there would use the
 [complement-based reduction](../implementation/scalar-arithmetic.md) that
 scalars already use.
+
+## At 512 bits
+
+The [512-bit candidate](../curves/secp512k1-candidate.md),
+`p = 2⁵¹² − 314,258,493`, has `y² = x³ + 7` over F_n as its partner. It is
+the first hit of the main rule at that width, so no second rule is needed to
+get a secq-shaped pair there. `k384 params` reports the partner and a PARI/GP
+run confirms a random partner point is killed by `p`.

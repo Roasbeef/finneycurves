@@ -17,6 +17,7 @@ per prime-order curve found. It was produced on 2026-12-05.
 | `p384-c-upto-1e8.tsv` | `p = 2³⁸⁴ − c`, every odd `c` up to 10⁸ | 4,278 |
 | `p384-c-1e8-to-1e9-pmod4-3.tsv` | same family, `p ≡ 3 (mod 4)` only, `c` from 10⁸ to 10⁹ | 19,005 |
 | `p384-cycle-b7.tsv` | `k384 cycle` over the two files above: the [2-cycle partner](../concepts/two-cycle.md) of every 384-bit `b = 7` curve | 2,009 |
+| `p512-c-upto-1e9-pmod4-3.tsv` | `p = 2⁵¹² − c`, `p ≡ 3 (mod 4)` only, `c` up to 10⁹ | 12,103 |
 | `p384-m32-upto-1e6.tsv` | `p = 2³⁸⁴ − 2³² − c`, `c` up to 10⁶ | 41 |
 | `secg-k{160,192,224,256}-m32-upto-30000.tsv` | `p = 2ᵏ − 2³² − c`, `c` up to 30,000 | 7, 6, 4, 5 |
 
@@ -54,6 +55,12 @@ prime. The first with `b7` true is `c = 225,114,369`, the
 [main curve](../curves/secp384k1.md). The next few are 280,709,265,
 324,628,917 and 428,014,005.
 
+In the 512-bit file, 5,962 of the 12,103 curves have a 512-bit order, and 25
+of those have a twist of 3 times a prime. Seven of the 25 have `b7` true. The
+first is `c = 314,258,493`, the
+[512-bit candidate](../curves/secp512k1-candidate.md), followed by
+322,521,573 and 427,918,449. Every row passes the embedding-degree check.
+
 The SECG files are discussed on the
 [SECG selection rule](../concepts/secg-selection-rule.md) page, and the
 rules these rows were filtered by on
@@ -65,7 +72,9 @@ rules these rows were filtered by on
 go run ./cmd/k384 search -to 100000000
 go run ./cmd/k384 search -from 100000001 -to 1000000000 -pmod4 3
 go run ./cmd/k384 search -k 256 -m 32 -to 30000
+go run ./cmd/k384 search -k 512 -pmod4 3 -to 1000000000
 ```
 
 The first took about nine minutes and the second about twenty-five on a
-16-core machine that was busy with other work. Both are deterministic.
+16-core machine that was busy with other work. The 512-bit scan took about twenty minutes on the same machine. All are
+deterministic.
