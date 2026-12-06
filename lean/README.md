@@ -61,6 +61,15 @@ so `group_order` concludes that the curve has exactly n points. The file also
 proves that the generator has order n, that the cofactor is one and that the
 twist has 3m points. None of these theorems carries a hypothesis.
 
+The `K512` library, in `K512.lean` and `K512/`, holds the proofs for a
+512-bit candidate. `K512/Curve.lean` proves the same statements for that curve,
+y² = x³ + 7 over p = 2⁵¹² − 314,258,493. There n − 1 factors and p − 1 doesn't,
+so `K512/Primes.lean` is a Lucas–Pratt certificate for n, and p is proven
+prime from the chain in `K512/ChainE.lean` that kills the generator by n.
+`K512/ChainTwist.lean` is the twist chain and `K512/Glv.lean` the
+field-reduction and GLV proofs. `scripts/gen_k512.py` regenerates the
+certificate and the chains, and `k384 lean -k 512` the GLV file.
+
 ## Run the proofs
 
 With elan and Git installed, run the following from this directory. The

@@ -1,10 +1,12 @@
 name = "k384"
 version = "0.1.0"
 moreLeanArgs = ["-s", "65536", "-j1"]
-defaultTargets = ["K384"]
+defaultTargets = ["K384", "K512"]
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "v4.36.0"
 [[lean_lib]]
 name = "K384"
+[[lean_lib]]
+name = "K512"

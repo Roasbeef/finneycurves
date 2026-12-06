@@ -1,4 +1,5 @@
 import K384
+import K512
 
 #print axioms K384.p_prime
 #print axioms K384.n_prime
@@ -49,6 +50,22 @@ import K384
 #print axioms K384.Main.cofactor_one
 #print axioms K384.Main.twist_group_order
 #print axioms K384.Main.embedding_degree
+
+#print axioms K512.n_prime
+#print axioms K512.p_prime
+#print axioms K512.generator_mul
+#print axioms K512.generator_order
+#print axioms K512.group_order
+#print axioms K512.cofactor_one
+#print axioms K512.twist_group_order
+#print axioms K512.embedding_degree
+
+#print axioms K512.Glv.field_fold
+#print axioms K512.Glv.cube_roots
+#print axioms K512.Glv.lattice_det
+#print axioms K512.Glv.lattice_kernel
+#print axioms K512.Glv.reconstruct
+#print axioms K512.Glv.split_bounds
 
 #print axioms K384.Limbs.mul6_spec
 #print axioms K384.Limbs.sqr6_spec
