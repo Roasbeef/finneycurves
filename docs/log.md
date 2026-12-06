@@ -213,3 +213,14 @@ degree is only shown to exceed 100,000. Nothing was implemented or proven in
 Lean for this curve.
 Pages: curves/secp512k1-candidate (new), concepts/selection-rules,
 concepts/two-cycle, sources/search-data, open-questions.
+
+## [2026-12-05] query | Embedding degree of the 512-bit candidate
+
+Factored `n − 1` for `c = 314,258,493` at 512 bits. GMP-ECM found a 54-bit
+factor at `B1 = 10⁵`, and PARI/GP's `factor` completed the factorization:
+`2 · 3⁵ · 7 · 23`, four primes of 37 to 59 bits, and a 306-bit prime, each
+proven prime by `isprime`. `p` is a primitive root modulo `n`, so the
+embedding degree is `n − 1`. The script and its output are kept as
+`docs/raw/2026-12-05-p512-embedding.gp` and `.out`. This corrects the
+previous entry's "only shown to exceed 100,000". Not proven in Lean.
+Pages: curves/secp512k1-candidate, open-questions.

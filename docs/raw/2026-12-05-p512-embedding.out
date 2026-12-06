@@ -1,0 +1,14 @@
+factorization of n-1:
+  2 ^ 1  (2 bits, proved prime: 1)
+  3 ^ 5  (2 bits, proved prime: 1)
+  7 ^ 1  (3 bits, proved prime: 1)
+  23 ^ 1  (5 bits, proved prime: 1)
+  78250720033 ^ 1  (37 bits, proved prime: 1)
+  5587858183433 ^ 1  (43 bits, proved prime: 1)
+  10707210077374529 ^ 1  (54 bits, proved prime: 1)
+  505473322509574649 ^ 1  (59 bits, proved prime: 1)
+  72408133635466798205559876198928216986139913279684864301729664027577323719760735064228930777 ^ 1  (306 bits, proved prime: 1)
+product check: 1
+p^(n-1) = 1 mod n: 1
+p is a primitive root mod n (embedding degree = n-1): 1
+znorder(p mod n) == n-1: 1

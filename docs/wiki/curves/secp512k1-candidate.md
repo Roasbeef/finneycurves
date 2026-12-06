@@ -2,7 +2,7 @@
 title: 512-bit candidate (c = 314,258,493)
 type: curve
 updated: 2026-12-05
-sources: [cmd/k384/main.go, docs/raw/data/p512-c-upto-1e9-pmod4-3.tsv, docs/raw/2026-12-05-p512-check.gp, docs/raw/2026-12-05-p512-check.out]
+sources: [cmd/k384/main.go, docs/raw/data/p512-c-upto-1e9-pmod4-3.tsv, docs/raw/2026-12-05-p512-check.gp, docs/raw/2026-12-05-p512-check.out, docs/raw/2026-12-05-p512-embedding.gp, docs/raw/2026-12-05-p512-embedding.out]
 ---
 
 # 512-bit candidate (c = 314,258,493)
@@ -59,7 +59,7 @@ width, which is the same shape as the main curve's 193.
 | `p mod 8` | 3 | 7 |
 | Generator | `x = 2` | `x = 1` |
 | 2-cycle partner | `y² = x³ + 7` over F_n | `y² = x³ + 5` over F_n |
-| Embedding degree | above 100,000 | `n − 1`, proven |
+| Embedding degree | `n − 1`, checked by PARI/GP | `n − 1`, proven in Lean |
 
 Two is not a square when `p ≡ 3 (mod 8)`, so `1 + 7 = 8` isn't one either
 and `x = 1` is not on the curve. The generator is the point with the smallest
@@ -69,11 +69,22 @@ The [2-cycle partner](../concepts/two-cycle.md) has `b = 7` as well, the way
 secq256k1 pairs with secp256k1. At 384 bits that takes a different `c` from
 the main curve's. Here the first hit of the plain rule already has it.
 
-The embedding degree is not pinned down. It divides `n − 1`, and
-`n − 1 = 2 · 3 · 7 · 23` times a 496-bit composite with no factor below
-10⁷. Showing the degree is `n − 1` needs that composite factored, which
-wasn't attempted. `k384 params` shows it exceeds 100,000, which already puts
-the MOV and Frey-Rück reductions out of reach.
+The embedding degree is `n − 1`, the maximum: `p` is a primitive root
+modulo `n`. Showing that needs the factorization of `n − 1`, which is
+
+```text
+2 · 3⁵ · 7 · 23 · 78250720033 · 5587858183433 · 10707210077374529
+  · 505473322509574649 · P306
+```
+
+where P306 is a 306-bit prime. GMP-ECM pulled out the 54-bit factor at
+`B1 = 10⁵` in about a second, and PARI/GP's `factor` then finished the rest.
+The script `docs/raw/2026-12-05-p512-embedding.gp` proves each factor prime
+with `isprime`, checks the product, and checks that `p` raised to
+`(n − 1)/q` is not 1 modulo `n` for every prime factor `q`. Its output is
+beside it. This is a PARI/GP check, not a Lean proof. A pairing would map the
+curve into a field whose elements take more than 2⁵²⁰ bits to write down, so
+the MOV and Frey-Rück reductions don't apply.
 
 ## What was checked
 
