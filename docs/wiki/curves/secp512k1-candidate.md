@@ -1,17 +1,21 @@
 ---
 title: 512-bit candidate (c = 314,258,493)
 type: curve
-updated: 2026-12-05
-sources: [cmd/k384/main.go, docs/raw/data/p512-c-upto-1e9-pmod4-3.tsv, docs/raw/2026-12-05-p512-check.gp, docs/raw/2026-12-05-p512-check.out, docs/raw/2026-12-05-p512-embedding.gp, docs/raw/2026-12-05-p512-embedding.out, lean/K512/Curve.lean, lean/K512/Glv.lean, lean/scripts/gen_k512.py, verify.gp]
+updated: 2026-12-06
+sources: [secp512k1/field.go, cmd/k384/main.go, docs/raw/data/p512-c-upto-1e9-pmod4-3.tsv, docs/raw/2026-12-05-p512-check.gp, docs/raw/2026-12-05-p512-check.out, docs/raw/2026-12-05-p512-embedding.gp, docs/raw/2026-12-05-p512-embedding.out, lean/K512/Curve.lean, lean/K512/Glv.lean, lean/scripts/gen_k512.py, verify.gp]
 ---
 
 # 512-bit candidate (c = 314,258,493)
 
 `y² = x³ + 7` over `p = 2⁵¹² − 314,258,493`. This is the first hit of the
 [main curve](secp384k1.md)'s rule when the field is 512 bits wide instead of
-384. It's a candidate only: the Go package doesn't implement it. Its
-parameters are proven in Lean and checked by `verify.gp`, as described
-below.
+384. It's a candidate, not the project's main curve. Its parameters are
+proven in Lean and checked by `verify.gp`, as described below, and the
+[eight-limb package](../implementation/secp512k1-package.md) in `secp512k1/`
+implements it.
+
+Its nickname is **Finney-512**, and the main curve is
+[Finney-384](secp384k1.md). That page gives the reason for the name.
 
 ## Parameters
 
@@ -146,13 +150,16 @@ chains. All fourteen theorems are in `lean/Audit.lean`, and on 2026-12-05
 the audit showed only the standard axioms for them.
 
 Not proven in Lean: that the twist's 511-bit factor `m` is prime, that the
-partner curve over F_n has `p` points, and anything about limb code, since
-there is none. PARI/GP covers the first two.
+partner curve over F_n has `p` points, and anything about the eight-limb
+code. PARI/GP covers the first two, and differential tests the third.
 
 ## Implementation notes
 
-None of this is built. These are the choices the existing code points to,
-with the reason for each.
+These notes were written before the code. The
+[eight-limb package](../implementation/secp512k1-package.md) then followed
+them, and its page records what was built. The scalar reduction did come out
+at four rounds, and the masked lookup now has AVX2 and AVX-512 versions, of
+which only AVX2 has been run.
 
 **Field limbs.** Eight saturated 64-bit limbs, the same layout as the main
 curve's six ([field arithmetic](../implementation/field-arithmetic.md)).
@@ -208,13 +215,13 @@ and refer to its bindings, so each of the nineteen would be redone at eight
 limbs ([limb proofs](../verification/limb-proofs.md)). The parameter proofs
 above don't depend on the implementation and would stand as they are.
 
-## What it would cost
+## What it costs
 
-Keys would be 64 bytes x-only or 65 compressed, and signatures 128 bytes. No
-timing exists. Schoolbook multiplication grows with the square of the limb
-count and scalars get a third longer, which suggests a point multiplication
-around 2.4 times the cost of secp384k1's. That figure is an estimate from
-operation counts, not a measurement.
+Keys are 64 bytes x-only or 65 compressed, and signatures 128 bytes. A
+verification takes about 103 µs on an M4 Max and 150 µs on an Intel
+i9-13900K, which is 1.8 and 2.0 times the main curve's cost on the same
+machines ([benchmarks](../implementation/benchmarks.md)). The estimate made
+from operation counts before the code existed was 2.4 times.
 
 ## Other full-rule hits
 

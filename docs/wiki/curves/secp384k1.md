@@ -1,7 +1,7 @@
 ---
 title: secp384k1 (main curve)
 type: curve
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [cmd/k384/main.go, lean/K384/Main.lean, verify.gp, docs/raw/data]
 ---
 
@@ -9,6 +9,15 @@ sources: [cmd/k384/main.go, lean/K384/Main.lean, verify.gp, docs/raw/data]
 
 `y² = x³ + 7` over `p = 2³⁸⁴ − 225,114,369`. This is the curve the Go package
 implements and the one the project means by secp384k1.
+
+Its nickname is **Finney-384**, and the 512-bit candidate is
+[Finney-512](secp512k1-candidate.md). The name is for Hal Finney, whose
+bitcointalk post of February 2011,
+[Speeding up signature verification](https://bitcointalk.org/index.php?topic=3238.0), proposed the GLV endomorphism
+for secp256k1 verification. Both curves keep that endomorphism. The nickname
+is a project convention chosen on 2026-12-06. A web search that day found no
+elliptic curve named Finney. The name is used elsewhere in the field: the
+Finney attack is a double-spend, and finney is a unit of ether.
 
 ## Parameters
 

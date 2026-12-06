@@ -13,6 +13,15 @@ falls to Shor's algorithm. The signing path is written to be constant time,
 but nobody has measured it, and the Schnorr scheme here is not a standard.
 Don't use it for real keys.
 
+The family's nickname is **Finney**: this curve is **Finney-384** and the
+512-bit candidate is **Finney-512**. The name is for Hal Finney, who in
+February 2011 proposed using secp256k1's endomorphism to speed up signature
+verification in Bitcoin
+([Speeding up signature verification](https://bitcointalk.org/index.php?topic=3238.0)).
+Both curves were chosen to keep that endomorphism. `secp384k1` and
+`secp512k1` remain the systematic names and the package names. Neither is a
+SECG curve, despite the `sec` prefix.
+
 ## The curve
 
 ```text
@@ -88,8 +97,11 @@ The [Schnorr page](docs/wiki/implementation/schnorr.md) has the details.
     group-order proof for the first candidate, field-reduction + GLV
     proofs for the other two, and the group order, embedding degree and GLV
     proofs for a
-    [512-bit candidate](docs/wiki/curves/secp512k1-candidate.md) that the Go
-    code doesn't implement.
+    [512-bit candidate](docs/wiki/curves/secp512k1-candidate.md).
+  * `secp512k1/` is the root package widened to eight limbs for that
+    candidate, `y² = x³ + 7` over `p = 2⁵¹² − 314,258,493`, with the same
+    API and tests
+    ([notes](docs/wiki/implementation/secp512k1-package.md)).
   * `lean-goose/` is a second Lean package that links the Go source to those
     proofs through [Goose and Perennial](docs/wiki/verification/goose-link.md).
     It holds Goose's translation of `field.go` and a proof that the

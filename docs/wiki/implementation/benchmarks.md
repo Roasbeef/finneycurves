@@ -2,7 +2,7 @@
 title: Benchmarks
 type: implementation
 updated: 2026-12-06
-sources: [bench_test.go, modinv_test.go, schnorr_test.go]
+sources: [bench_test.go, modinv_test.go, schnorr_test.go, secp512k1/bench_test.go, secp512k1/lookup_test.go, docs/raw/2026-12-05-bench-512]
 ---
 
 # Benchmarks
@@ -102,6 +102,71 @@ endomorphism and a verification-only code path give.
 
 **Against `math/big`.** The limb code is about 14 times faster on a field
 multiplication and about 32 times faster on a whole scalar multiplication.
+
+## The 512-bit package, on two machines
+
+The [eight-limb package](secp512k1-package.md) was measured next to the
+root package on 2026-12-05, on the same M4 Max and on an Intel Core
+i9-13900K running Linux. The raw output is in
+`docs/raw/2026-12-05-bench-512`.
+
+The M4 Max was badly loaded for this run, with a load average near 27 on 16
+cores. Its figures are the fastest of 12 runs, six from each of the default
+and `simd` builds, for the rows where the two builds run the same code. They
+are slower than the tables above for that reason, and the comparison to
+trust on that machine is between its own two columns. The Intel machine was
+quiet, with a load average of 2 to 4 on 32 threads, and its figures are the
+fastest of 6. Its binaries were cross-compiled with Go 1.27.3.
+
+| Operation | M4 384 | M4 512 | Intel 384 | Intel 512 |
+|---|---:|---:|---:|---:|
+| Field multiplication | 18.9 ns | 23.3 ns | 25.2 ns | 39.0 ns |
+| Field squaring | 16.4 ns | 20.5 ns | 21.9 ns | 29.2 ns |
+| Field addition | 6.1 ns | 6.4 ns | 5.8 ns | 6.8 ns |
+| Field inversion, constant time | 3.7 µs | 4.9 µs | 4.4 µs | 6.4 µs |
+| Field inversion, variable time | 1.7 µs | 2.5 µs | 2.4 µs | 3.6 µs |
+| Field square root | 6.7 µs | 11.2 µs | 8.8 µs | 15.9 µs |
+| Scalar multiplication mod n | 76.7 ns | 93.1 ns | 87.4 ns | 124.7 ns |
+| Point doubling | 137 ns | 183 ns | 186 ns | 290 ns |
+| Mixed addition | 244 ns | 317 ns | 312 ns | 483 ns |
+| `ScalarBaseMult`, k·G | 21.4 µs | 37.4 µs | 27.5 µs | 57.2 µs |
+| `ScalarMult`, k·P with GLV | 45.3 µs | 80.1 µs | 60.7 µs | 125.5 µs |
+| k·P without GLV | 70.8 µs | 124.6 µs | 97.8 µs | 198.4 µs |
+| `DoubleScalarMult`, a·P + b·G | 50.8 µs | 94.2 µs | 72.6 µs | 147.2 µs |
+| Schnorr verify, key already parsed | 57.4 µs | 102.9 µs | 76.1 µs | 149.9 µs |
+| Parse a public key | 6.8 µs | 11.6 µs | 8.9 µs | 16.1 µs |
+
+The signing path, where the vector lookup matters:
+
+| Operation | Portable | Vector |
+|---|---:|---:|
+| Intel, 512: table lookup, one row | 105 ns | 25.0 ns (AVX2) |
+| Intel, 512: constant-time k·G | 87.9 µs | 77.3 µs (AVX2) |
+| Intel, 512: Schnorr sign | 90.0 µs | 79.5 µs (AVX2) |
+| Intel, 384: Schnorr sign | 46.5 µs | not built |
+| M4, 512: table lookup, one row | 60.8 ns | 36.6 ns (NEON) |
+| M4, 512: constant-time k·G | 69.7 µs | 59.5 µs (NEON) |
+| M4, 512: Schnorr sign | 64.3 µs | 59.1 µs (NEON) |
+
+The M4 rows of this second table compare two separate runs on a loaded
+machine and are the least reliable figures on the page. The root package
+has no amd64 vector lookup.
+
+**512 against 384.** A whole `k·P` or a verification costs about 1.8 times
+as much on the M4 and about 2.0 times as much on the Intel machine. The
+estimate made before the code existed was 2.4 times, from operation counts.
+Field multiplication grows by less than the 64-to-36 ratio of word products
+on the M4 (1.2 times) and by about that ratio on Intel (1.5 times).
+
+**Intel against the M4.** Field multiplication at eight limbs is where the
+two differ most, 39.0 ns against 23.3 ns. The product needs more live words
+than x86-64 has registers, and a multiplication there costs a third more
+than a squaring, where on the M4 the two are close. Nobody has tried an
+x86-specific multiplier.
+
+**Against P-521.** The standard library's P-521, the nearest curve it has,
+took 636 µs for `k·P` and 184 µs for `k·G` on the M4, and 912 µs and 256 µs
+on the Intel machine. The same caveats apply as for P-384 above.
 
 ## History
 

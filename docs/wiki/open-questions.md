@@ -128,7 +128,11 @@ unless that changes.
 ## The 512-bit candidate
 
 The [512-bit candidate](curves/secp512k1-candidate.md) has its parameters
-proven in Lean and checked by `verify.gp`, and nothing else. There is no
-eight-limb implementation, so no limb proofs and no timing. The
-implementation notes on its page are choices that haven't been tested.
+proven in Lean and an
+[eight-limb implementation](implementation/secp512k1-package.md) tested
+against `math/big`. Open for it: no limb proofs or extracted model, an
+AVX-512 lookup that has never run, no x86-specific or IFMA multiplier, no
+fused multiply-and-reduce or Karatsuba trial, and M4 timings taken on a
+badly loaded machine. Everything on this page about the main curve's
+implementation applies to it too.
 Whether the project should carry a 512-bit curve at all is undecided.

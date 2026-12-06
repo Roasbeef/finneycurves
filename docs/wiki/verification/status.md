@@ -32,6 +32,7 @@ rests on which.
 | 512-bit candidate: field fold, β, λ, lattice, split below 2²⁵⁶ | checked by `k384 params` | **proven** | checked |
 | 512-bit candidate: embedding degree is n − 1 | no, only above 100,000 | **proven** | checked, given the factors of n − 1 |
 | 512-bit candidate: 2-cycle partner `y² = x³ + 7` over F_n has p points | checked by `k384 params` | no | Hasse + random points |
+| 512-bit candidate: the eight-limb code matches `math/big` | differential tests | no | no |
 | b = 11 curve: p, n prime, group order, twist | as the Go column above | no | as the PARI column above |
 | b = 11 curve: field fold, β, λ, lattice, split below 2¹⁹² | checked | **proven** | checked |
 | Smallest-c: p, n prime, group order, twist = 9 × P381 | as the Go column above | no | as the PARI column above |
@@ -43,10 +44,9 @@ The curve pages are [secp384k1](../curves/secp384k1.md),
 [b = 11](../curves/twist-optimal-b11.md),
 [smallest-c](../curves/smallest-c.md),
 [Lean-certified](../curves/lean-certified.md) and the
-[512-bit candidate](../curves/secp512k1-candidate.md). The 512-bit rows have
-no limb-code entries because that curve isn't implemented, and
-`k384 verify` doesn't cover it: its Go checks are the ones `k384 params`
-runs.
+[512-bit candidate](../curves/secp512k1-candidate.md). `k384 verify` doesn't cover the 512-bit curve: its Go checks are the ones
+`k384 params` runs, plus the tests of the
+[eight-limb package](../implementation/secp512k1-package.md).
 
 ## What the entries mean
 

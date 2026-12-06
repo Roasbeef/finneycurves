@@ -11,11 +11,11 @@ of changes is in [log.md](log.md).
 
 ## Curves
 
-- [secp384k1 (main curve)](wiki/curves/secp384k1.md): `y² = x³ + 7` over `p = 2³⁸⁴ − 225,114,369`, twist 3 × P383. The curve the code implements.
+- [secp384k1 (main curve)](wiki/curves/secp384k1.md): `y² = x³ + 7` over `p = 2³⁸⁴ − 225,114,369`, twist 3 × P383. The curve the code implements. Nicknamed Finney-384.
 - [Smallest-c curve](wiki/curves/smallest-c.md): `p = 2³⁸⁴ − 464,289`, twist 9 × P381. The original preferred candidate.
 - [Twist-optimal curve with b = 11](wiki/curves/twist-optimal-b11.md): `p = 2³⁸⁴ − 3,474,933`. First twist-optimal curve when `b` is free.
 - [Lean-certified curve](wiki/curves/lean-certified.md): `p = 2³⁸⁴ − 2¹⁹² − 7,036,553`. The only one with a full machine-checked group order.
-- [512-bit candidate](wiki/curves/secp512k1-candidate.md): `p = 2⁵¹² − 314,258,493`, twist 3 × P511. First hit of the main rule at 512 bits. Parameters proven in Lean, not implemented.
+- [512-bit candidate](wiki/curves/secp512k1-candidate.md): `p = 2⁵¹² − 314,258,493`, twist 3 × P511. First hit of the main rule at 512 bits. Nicknamed Finney-512. Parameters proven in Lean, implemented in `secp512k1/`.
 
 ## Concepts
 
@@ -35,8 +35,9 @@ of changes is in [log.md](log.md).
 - [Modular inversion (safegcd)](wiki/implementation/inversion.md): the divstep inverse, constant-time and variable-time, and why 18 batches.
 - [Constant-time signing path](wiki/implementation/constant-time.md): complete addition, masked lookups, and what the claim does and doesn't cover.
 - [Schnorr signatures](wiki/implementation/schnorr.md): BIP340 moved to 48-byte keys and SHA-384.
-- [SIMD](wiki/implementation/simd.md): where Go's experimental `simd` package lost (field multiplication) and won (table lookup).
-- [Benchmarks](wiki/implementation/benchmarks.md): timings on an M4 Max, with baselines.
+- [SIMD](wiki/implementation/simd.md): where Go's experimental `simd` package lost (field multiplication) and won (table lookup), on NEON and AVX2.
+- [The eight-limb package (secp512k1)](wiki/implementation/secp512k1-package.md): what the 512-bit port changed beyond the width, and how it's tested.
+- [Benchmarks](wiki/implementation/benchmarks.md): timings on an M4 Max, with baselines, and both curves on an M4 Max and an Intel i9-13900K.
 
 ## Verification
 

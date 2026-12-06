@@ -2,7 +2,7 @@
 title: SIMD
 type: implementation
 updated: 2026-12-06
-sources: [lookup_simd_arm64.go, lookup_generic.go]
+sources: [lookup_simd_arm64.go, lookup_generic.go, secp512k1/lookup_simd_amd64.go, secp512k1/lookup_simd_arm64.go, docs/raw/2026-12-05-bench-512]
 ---
 
 # SIMD
@@ -47,3 +47,22 @@ GOEXPERIMENT=simd go test -run xxx -bench 'Schnorr|BaseLookup' .
 ```
 
 Both builds run the same tests.
+
+## AVX2 and AVX-512, in the 512-bit package
+
+The [eight-limb package](secp512k1-package.md) has the same lookup for
+amd64, in `secp512k1/lookup_simd_amd64.go`. The AVX2 version holds a
+coordinate in two 256-bit vectors. The AVX-512 version holds it in one,
+since eight limbs are exactly 512 bits. The build picks one at start-up from
+the CPU's feature flags and falls back to the portable code.
+
+On an Intel i9-13900K the AVX2 lookup takes 25.0 ns against 105 ns for the
+portable one, and signing gets about 12% faster
+([benchmarks](benchmarks.md)). That CPU has no AVX-512, so the AVX-512
+version is compiled and vetted and has never run. A machine with AVX-512
+would also be the place to try the IFMA multiplier mentioned above. Go's
+`simd` package doesn't expose IFMA or a 64×64→128 multiply on amd64, so a
+vector field multiplier there would be built from 32-bit products, and it
+wasn't attempted.
+
+The root package was not given an amd64 vector lookup.

@@ -251,3 +251,35 @@ previous entry and the candidate page as first pushed: PARI/GP's `factor`
 returns the whole factorization in a few seconds.
 Pages: curves/secp512k1-candidate, verification/lean-proofs,
 verification/status, open-questions.
+
+## [2026-12-05] change | Eight-limb package for the 512-bit candidate
+
+Added `secp512k1/`, the root package widened to eight limbs for
+`p = 2⁵¹² − 314,258,493`: field, scalars, safegcd, group law, GLV
+multiplication, the constant-time signing path and Schnorr with SHA-512,
+with the root package's tests ported and new ones for the wider bounds. The
+masked table lookup has NEON, AVX2 and AVX-512 versions. Ran `go vet` and
+`go test` on arm64 with and without `GOEXPERIMENT=simd` (98.8% statement
+coverage), and the cross-compiled linux/amd64 tests on an Intel i9-13900K.
+Benchmarked both curves on both machines. The raw output is in
+`docs/raw/2026-12-05-bench-512`. The M4 Max was at a load average near 27,
+so its figures are rough. The AVX-512 lookup has never run, since neither
+machine has AVX-512. No Lean work for the eight-limb code. An independent
+review of the port found no defects. Following it, added `TestWnaf` and a
+log line in `TestBaseLookupVectors` that names the vector versions a run
+covered (on the Intel machine: AVX2 yes, AVX-512 no).
+Pages: implementation/secp512k1-package (new), implementation/benchmarks,
+implementation/simd, curves/secp512k1-candidate, verification/status,
+open-questions.
+
+## [2026-12-06] change | Nickname Finney for the curve family
+
+Gave the main curve the nickname Finney-384 and the 512-bit candidate the
+nickname Finney-512, after Hal Finney, who proposed the GLV endomorphism for
+secp256k1 verification in a bitcointalk post of February 2011
+(https://bitcointalk.org/index.php?topic=3238.0). The systematic names and package names are unchanged. Fifth and
+Octave, then Hemiola and Diapason, were considered first and dropped: Fifth
+is ambiguous, Octave collides with GNU Octave, and Hemiola is also a Coq
+framework from MIT. A web search on this date found no elliptic curve named
+Finney. Names for each curve's 2-cycle partner are not chosen yet.
+Pages: curves/secp384k1, curves/secp512k1-candidate.
