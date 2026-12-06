@@ -21,8 +21,8 @@ import (
 	"strings"
 	"sync"
 
-	k384 "github.com/roasbeef/secp384k1/curvesearch"
-	"github.com/roasbeef/secp384k1/limbmodel"
+	k384 "github.com/roasbeef/finneycurves/curvesearch"
+	"github.com/roasbeef/finneycurves/limbmodel"
 )
 
 var one = big.NewInt(1)

@@ -5,7 +5,7 @@ public import Perennial.Proof.ProofPrelude
 public import Perennial.GeneratedProof.encoding.binary
 public import Perennial.GeneratedProof.math.bits
 public import Perennial.Golang.Theory
-public import K384Goose.Code.github_com.roasbeef.secp384k1
+public import K384Goose.Code.github_com.roasbeef.finneycurves
 
 @[expose] public section
 
@@ -16,7 +16,7 @@ set_option linter.deprecated true
 namespace Perennial
 open Iris Iris.BI
 noncomputable section
-namespace github_com.roasbeef.secp384k1
+namespace github_com.roasbeef.finneycurves
 
 namespace projPoint
 section def_
@@ -24,14 +24,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance projPoint_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.projPoint :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.projPoint :=
   sorry -- axiomatized type
 
 noncomputable instance projPoint_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.projPoint github_com.roasbeef.secp384k1.projPoint.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.projPoint github_com.roasbeef.finneycurves.projPoint.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -43,14 +43,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance stream_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.stream :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.stream :=
   sorry -- axiomatized type
 
 noncomputable instance stream_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.stream github_com.roasbeef.secp384k1.stream.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.stream github_com.roasbeef.finneycurves.stream.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -62,34 +62,34 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance FieldVal_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.FieldVal where
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.FieldVal where
   typedPointstoDef l v dq := iprop(
-    "n" ∷ typedPointsto (structFieldRef github_com.roasbeef.secp384k1.FieldVal go!"n" l) v.n' dq ∗
+    "n" ∷ typedPointsto (structFieldRef github_com.roasbeef.finneycurves.FieldVal go!"n" l) v.n' dq ∗
     "_" ∷ True)
   typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
   typedPointstoDef_timeless := by solve_typed_pointsto_timeless
   typedPointsto_agree := by solve_typed_pointsto_agree
 
 noncomputable instance FieldVal_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.FieldVal github_com.roasbeef.secp384k1.FieldVal.underlying := by
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.FieldVal github_com.roasbeef.finneycurves.FieldVal.underlying := by
   solve_into_val_typed_struct
 
-noncomputable instance FieldVal_access_load_n (l : Loc) (v : github_com.roasbeef.secp384k1.FieldVal) (dq : DFrac) :
+noncomputable instance FieldVal_access_load_n (l : Loc) (v : github_com.roasbeef.finneycurves.FieldVal) (dq : DFrac) :
     AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.roasbeef.secp384k1.FieldVal go!"n" l) v.n' dq)
-      (typedPointsto (structFieldRef github_com.roasbeef.secp384k1.FieldVal go!"n" l) v.n' dq)
+      (typedPointsto (structFieldRef github_com.roasbeef.finneycurves.FieldVal go!"n" l) v.n' dq)
+      (typedPointsto (structFieldRef github_com.roasbeef.finneycurves.FieldVal go!"n" l) v.n' dq)
       (typedPointsto l v dq) (typedPointsto l v dq) :=
  by
   solve_pointsto_access_struct
 
-noncomputable instance FieldVal_access_store_n (l : Loc) (v : github_com.roasbeef.secp384k1.FieldVal) (n' : (GoArray w64 6)) :
+noncomputable instance FieldVal_access_store_n (l : Loc) (v : github_com.roasbeef.finneycurves.FieldVal) (n' : (GoArray w64 6)) :
     AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.roasbeef.secp384k1.FieldVal go!"n" l) v.n' (DFrac.own 1))
-      (typedPointsto (structFieldRef github_com.roasbeef.secp384k1.FieldVal go!"n" l) n' (DFrac.own 1))
-      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with n' := n' } : github_com.roasbeef.secp384k1.FieldVal) (DFrac.own 1)) :=
+      (typedPointsto (structFieldRef github_com.roasbeef.finneycurves.FieldVal go!"n" l) v.n' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.roasbeef.finneycurves.FieldVal go!"n" l) n' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with n' := n' } : github_com.roasbeef.finneycurves.FieldVal) (DFrac.own 1)) :=
  by
   solve_pointsto_access_struct
 
@@ -102,14 +102,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance AffinePoint_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.AffinePoint :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.AffinePoint :=
   sorry -- axiomatized type
 
 noncomputable instance AffinePoint_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.AffinePoint github_com.roasbeef.secp384k1.AffinePoint.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.AffinePoint github_com.roasbeef.finneycurves.AffinePoint.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -121,14 +121,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance JacobianPoint_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.JacobianPoint :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.JacobianPoint :=
   sorry -- axiomatized type
 
 noncomputable instance JacobianPoint_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.JacobianPoint github_com.roasbeef.secp384k1.JacobianPoint.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.JacobianPoint github_com.roasbeef.finneycurves.JacobianPoint.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -140,14 +140,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance signed62_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.signed62 :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.signed62 :=
   sorry -- axiomatized type
 
 noncomputable instance signed62_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.signed62 github_com.roasbeef.secp384k1.signed62.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.signed62 github_com.roasbeef.finneycurves.signed62.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -159,14 +159,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance modInfo_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.modInfo :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.modInfo :=
   sorry -- axiomatized type
 
 noncomputable instance modInfo_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.modInfo github_com.roasbeef.secp384k1.modInfo.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.modInfo github_com.roasbeef.finneycurves.modInfo.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -178,14 +178,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance trans_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.trans :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.trans :=
   sorry -- axiomatized type
 
 noncomputable instance trans_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.trans github_com.roasbeef.secp384k1.trans.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.trans github_com.roasbeef.finneycurves.trans.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -197,14 +197,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance int128_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.int128 :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.int128 :=
   sorry -- axiomatized type
 
 noncomputable instance int128_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.int128 github_com.roasbeef.secp384k1.int128.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.int128 github_com.roasbeef.finneycurves.int128.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -216,14 +216,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance Scalar_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.Scalar :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.Scalar :=
   sorry -- axiomatized type
 
 noncomputable instance Scalar_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.Scalar github_com.roasbeef.secp384k1.Scalar.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.Scalar github_com.roasbeef.finneycurves.Scalar.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -235,14 +235,14 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance PrivateKey_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.PrivateKey :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.PrivateKey :=
   sorry -- axiomatized type
 
 noncomputable instance PrivateKey_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.PrivateKey github_com.roasbeef.secp384k1.PrivateKey.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.PrivateKey github_com.roasbeef.finneycurves.PrivateKey.underlying :=
   sorry -- axiomatized type
 
 end def_
@@ -254,19 +254,19 @@ section def_
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem' : github_com.roasbeef.finneycurves.Assumptions]
 
 noncomputable instance PublicKey_typed_pointsto :
-    TypedPointsto (GF := GF) github_com.roasbeef.secp384k1.PublicKey :=
+    TypedPointsto (GF := GF) github_com.roasbeef.finneycurves.PublicKey :=
   sorry -- axiomatized type
 
 noncomputable instance PublicKey_into_val_typed :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.secp384k1.PublicKey github_com.roasbeef.secp384k1.PublicKey.underlying :=
+    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.finneycurves.PublicKey github_com.roasbeef.finneycurves.PublicKey.underlying :=
   sorry -- axiomatized type
 
 end def_
 end PublicKey
 
-end github_com.roasbeef.secp384k1
+end github_com.roasbeef.finneycurves
 end
 end Perennial

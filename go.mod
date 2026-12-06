@@ -1,3 +1,3 @@
-module github.com/roasbeef/secp384k1
+module github.com/roasbeef/finneycurves
 
 go 1.22

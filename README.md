@@ -1,4 +1,4 @@
-# secp384k1
+# finneycurves
 
 A 384-bit analogue of Bitcoin's secp256k1: the curve `y² = x³ + 7` over a
 pseudo-Mersenne prime field, with prime group order, cofactor one, and the same
@@ -22,7 +22,9 @@ Both curves were chosen to keep that endomorphism. Each curve's 2-cycle
 partner takes Hal Finney's first name, so the pairs are Finney-384 with
 **Hal-384** and Finney-512 with **Hal-512**: Finney carries the keys and
 signatures, and Hal exists for proofs about Finney. Nothing in the repo
-implements the Hal curves yet. `secp384k1` and `secp512k1` remain the systematic names and the package names. Neither is a
+implements the Hal curves yet. `secp384k1` and `secp512k1` remain the systematic names and the package names. The repo and
+Go module are named `finneycurves` (`github.com/roasbeef/finneycurves`); until
+2026-12-06 they were `secp384k1`. Neither is a
 SECG curve, despite the `sec` prefix.
 
 ## The curve

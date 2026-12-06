@@ -14,7 +14,7 @@ trap 'rm -rf "$bin"' EXIT
 (cd "$perennial" && go build -o "$bin/proofgen" ./goose/cmd/proofgen)
 
 cd "$here/.."
-root=github.com/roasbeef/secp384k1=K384Goose
+root=github.com/roasbeef/finneycurves=K384Goose
 "$bin/goose" -out lean-goose/K384Goose/Code \
 	-configdir lean-goose/K384Goose/Code -dir . -lean-root "$root" .
 "$bin/proofgen" -out lean-goose/K384Goose/GeneratedProof \

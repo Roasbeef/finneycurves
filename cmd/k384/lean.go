@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	k384 "github.com/roasbeef/secp384k1/curvesearch"
+	k384 "github.com/roasbeef/finneycurves/curvesearch"
 )
 
 // leanTemplate mirrors lean/K384/Preferred.lean with the constants left open.

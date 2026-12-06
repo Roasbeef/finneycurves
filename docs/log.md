@@ -299,3 +299,16 @@ The SIMD entry on the open questions page said the experiments ran on arm64
 only. The AVX2 lookup also ran, on an Intel i9-13900K. Only the AVX-512
 lookup and IFMA multiplication are untried.
 Pages: open-questions.
+
+## [2026-12-06] change | Rename the repo to finneycurves
+
+Renamed the repo and Go module from secp384k1 to finneycurves
+(github.com/roasbeef/finneycurves), since it now holds the 384-bit curve, the
+512-bit candidate and their Finney and Hal nicknames. The package names
+secp384k1 and secp512k1 are unchanged. A hyphenated name was dropped because the
+user preferred none. Goose keys its config file and output by the module path, so
+`lean-goose/K384Goose/Code/github_com/roasbeef/` now holds `finneycurves.toml`
+and the regenerated translation, which is identical to the old one apart from
+the name, and `FoldCarry.lean` refers to the new namespace. Raw benchmark
+files under `docs/raw/` still show the old import path, as they should.
+Pages: verification/goose-link.

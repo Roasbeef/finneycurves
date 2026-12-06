@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/roasbeef/secp384k1/limbmodel"
+	"github.com/roasbeef/finneycurves/limbmodel"
 )
 
 // modelImpls maps each extracted operation to the compiled function it was

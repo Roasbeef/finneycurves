@@ -5,7 +5,7 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/roasbeef/secp384k1/curvesearch"
+	"github.com/roasbeef/finneycurves/curvesearch"
 )
 
 var (

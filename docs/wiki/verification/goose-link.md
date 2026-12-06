@@ -1,8 +1,8 @@
 ---
 title: The Goose and Perennial link
 type: verification
-updated: 2026-12-05
-sources: [field.go, lean-goose/lakefile.toml, lean-goose/regen.sh, lean-goose/K384Goose/Code/github_com/roasbeef/secp384k1.toml, lean-goose/K384Goose/Code/github_com/roasbeef/secp384k1.lean, lean-goose/K384Goose/Proof/Add64.lean, lean-goose/K384Goose/Proof/FoldCarry.lean, lean-goose/Audit.lean, lean/K384/Limbs/Field.lean]
+updated: 2026-12-06
+sources: [field.go, lean-goose/lakefile.toml, lean-goose/regen.sh, lean-goose/K384Goose/Code/github_com/roasbeef/finneycurves.toml, lean-goose/K384Goose/Code/github_com/roasbeef/finneycurves.lean, lean-goose/K384Goose/Proof/Add64.lean, lean-goose/K384Goose/Proof/FoldCarry.lean, lean-goose/Audit.lean, lean/K384/Limbs/Field.lean]
 ---
 
 # The Goose and Perennial link
@@ -54,7 +54,7 @@ depend on any of this and builds as before.
 
 `lean-goose/regen.sh` builds `goose` and `proofgen` from the Perennial
 checkout that Lake fetched and reruns them. A config file next to the
-output, `secp384k1.toml`, limits the translation to the field arithmetic and the imports to `math/bits` and `encoding/binary`. The field arithmetic is the declarations of `field.go`, the two `FieldVal`
+output, `finneycurves.toml`, limits the translation to the field arithmetic and the imports to `math/bits` and `encoding/binary`. The field arithmetic is the declarations of `field.go`, the two `FieldVal`
 methods that live elsewhere (`fieldSelect` in `ct.go` and `InverseVar` in
 `modinv.go`) and the variable `fieldP`. Everything else in the package comes
 out as an opaque constant with no body. The result is a 5,177-line module

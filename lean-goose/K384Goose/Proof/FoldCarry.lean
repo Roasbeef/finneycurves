@@ -4,7 +4,7 @@ limb model `K384.Limbs.Gen.foldCarry` says it computes.
 -/
 import K384Goose.Proof.Add64
 import Perennial.Proof.encoding.binary.Base
-import K384Goose.GeneratedProof.github_com.roasbeef.secp384k1
+import K384Goose.GeneratedProof.github_com.roasbeef.finneycurves
 import K384.Limbs.Field
 
 noncomputable section
@@ -92,22 +92,22 @@ variable [GooseExts] [GooseSemantics] [GooseInterp]
 variable [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [package_sem : github_com.roasbeef.secp384k1.Assumptions]
+variable [package_sem : github_com.roasbeef.finneycurves.Assumptions]
 
 /-- `foldCarry` reads no package variable, so its proof needs nothing from the
 package's initialization. -/
-instance isPkgInit_inst : IsPkgInit (IProp GF) pkg_id.github_com.roasbeef.secp384k1 :=
+instance isPkgInit_inst : IsPkgInit (IProp GF) pkg_id.github_com.roasbeef.finneycurves :=
   define_is_pkg_init iprop(True)
 instance get_isPkgInit_wf_inst :
-    GetIsPkgInitWf (IProp GF) pkg_id.github_com.roasbeef.secp384k1 :=
+    GetIsPkgInitWf (IProp GF) pkg_id.github_com.roasbeef.finneycurves :=
   build_get_is_pkg_init_wf
 
-open github_com.roasbeef.secp384k1 in
+open github_com.roasbeef.finneycurves in
 /-- Goose's translation of `foldCarry` cannot panic or get stuck, and when it
 returns it leaves in the array the six words that `K384.Limbs.Gen.foldCarry` computes from the
 old contents and `c`. -/
 theorem wp_foldCarry (r : Loc) (r0 r1 r2 r3 r4 r5 c : w64) :
-    {{ isPkgInit (PROP := IProp GF) pkg_id.github_com.roasbeef.secp384k1 ∗
+    {{ isPkgInit (PROP := IProp GF) pkg_id.github_com.roasbeef.finneycurves ∗
        r ↦ (array.mk 6 [r0, r1, r2, r3, r4, r5] : GoArray w64 6) }}
       (App (App (Val (@! foldCarry)) (Val #r)) (Val #c))
     {{ (s0 s1 s2 s3 s4 s5 : w64), RET #();
@@ -174,13 +174,13 @@ theorem wp_foldCarry (r : Loc) (r0 r1 r2 r3 r4 r5 c : w64) :
   ipureintro
   exact foldCarry_words r0 r1 r2 r3 r4 r5 c _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl
 
-open github_com.roasbeef.secp384k1 K384.Limbs in
+open github_com.roasbeef.finneycurves K384.Limbs in
 /-- The same triple with the arithmetic meaning: when `(c + 1) * fieldC` is at
 most 2^64, the array ends up holding a representative of the old value plus
 `c * 2^384`, modulo p. -/
 theorem wp_foldCarry_rep (r : Loc) (r0 r1 r2 r3 r4 r5 c : w64)
     (hc : (c.toNat + 1) * 225114369 ≤ W) :
-    {{ isPkgInit (PROP := IProp GF) pkg_id.github_com.roasbeef.secp384k1 ∗
+    {{ isPkgInit (PROP := IProp GF) pkg_id.github_com.roasbeef.finneycurves ∗
        r ↦ (array.mk 6 [r0, r1, r2, r3, r4, r5] : GoArray w64 6) }}
       (App (App (Val (@! foldCarry)) (Val #r)) (Val #c))
     {{ (s0 s1 s2 s3 s4 s5 : w64), RET #();

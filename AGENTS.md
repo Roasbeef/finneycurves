@@ -1,4 +1,4 @@
-# Agent guide for secp384k1
+# Agent guide for finneycurves
 
 This file is the schema for the repo's documentation wiki, plus the few rules
 that apply to the code. Read it before touching `docs/`.
