@@ -19,6 +19,9 @@ is a project convention chosen on 2026-12-06. A web search that day found no
 elliptic curve named Finney. The name is used elsewhere in the field: the
 Finney attack is a double-spend, and finney is a unit of ether.
 
+Its [2-cycle partner](../concepts/two-cycle.md), `y² = x³ + 5` over F_n, is
+nicknamed **Hal-384**, and the 512-bit partner is **Hal-512**.
+
 ## Parameters
 
 The block below is the output of `go run ./cmd/k384 params -c 225114369 -b 7`.

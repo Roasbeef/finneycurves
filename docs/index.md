@@ -24,7 +24,7 @@ of changes is in [log.md](log.md).
 - [Twist security and the cofactor floor of 3](wiki/concepts/twist-security.md): why the twist matters and why 3 × prime is the best possible.
 - [The GLV endomorphism](wiki/concepts/glv-endomorphism.md): the map, the split, its bound, and why every candidate has it.
 - [Which libsecp256k1 techniques carry over](wiki/concepts/libsecp256k1-techniques.md): each technique, the property it needs, and whether it's implemented.
-- [2-cycle partner curves](wiki/concepts/two-cycle.md): the secq-style partner of each candidate.
+- [2-cycle partner curves](wiki/concepts/two-cycle.md): the secq-style partner of each candidate. Nicknamed Hal-384 and Hal-512.
 - [How SECG seems to have picked its Koblitz primes](wiki/concepts/secg-selection-rule.md): a first-hit rule that reproduces three of the four SECG primes.
 
 ## Implementation

@@ -15,7 +15,9 @@ proven in Lean and checked by `verify.gp`, as described below, and the
 implements it.
 
 Its nickname is **Finney-512**, and the main curve is
-[Finney-384](secp384k1.md). That page gives the reason for the name.
+[Finney-384](secp384k1.md). That page gives the reason for the name. The
+[2-cycle partner](../concepts/two-cycle.md), `y² = x³ + 7` over F_n, is
+nicknamed **Hal-512**.
 
 ## Parameters
 

@@ -18,8 +18,11 @@ The family's nickname is **Finney**: this curve is **Finney-384** and the
 February 2011 proposed using secp256k1's endomorphism to speed up signature
 verification in Bitcoin
 ([Speeding up signature verification](https://bitcointalk.org/index.php?topic=3238.0)).
-Both curves were chosen to keep that endomorphism. `secp384k1` and
-`secp512k1` remain the systematic names and the package names. Neither is a
+Both curves were chosen to keep that endomorphism. Each curve's 2-cycle
+partner takes Hal Finney's first name, so the pairs are Finney-384 with
+**Hal-384** and Finney-512 with **Hal-512**: Finney carries the keys and
+signatures, and Hal exists for proofs about Finney. Nothing in the repo
+implements the Hal curves yet. `secp384k1` and `secp512k1` remain the systematic names and the package names. Neither is a
 SECG curve, despite the `sec` prefix.
 
 ## The curve

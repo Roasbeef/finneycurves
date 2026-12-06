@@ -1,7 +1,7 @@
 ---
 title: 2-cycle partner curves
 type: concept
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [cmd/k384/main.go, docs/raw/data/p384-cycle-b7.tsv]
 ---
 
@@ -11,6 +11,12 @@ secp256k1 has a partner, usually called secq256k1: a curve over the field of
 size `n` that has exactly `p` points. The two form a cycle, where each
 curve's scalar field is the other's base field. That's what lets a proof
 system do arithmetic about one curve natively inside the other.
+
+The project nicknames the partners after the first name of the person its
+curves are named for. Finney-384 has the partner Hal-384, and Finney-512 has
+Hal-512. Finney is the curve that carries keys and signatures; Hal is the one
+a proof system uses to reason about it. The names are a convention chosen on
+2026-12-06, and only the Finney curves are implemented.
 
 Every candidate here has such a partner, and it has the same shape. If
 `y² = x³ + b` over F_p has prime order `n`, then `n` is itself a prime

@@ -283,3 +283,12 @@ is ambiguous, Octave collides with GNU Octave, and Hemiola is also a Coq
 framework from MIT. A web search on this date found no elliptic curve named
 Finney. Names for each curve's 2-cycle partner are not chosen yet.
 Pages: curves/secp384k1, curves/secp512k1-candidate.
+
+## [2026-12-06] change | Nickname Hal for the 2-cycle partners
+
+Named the 2-cycle partner of Finney-384 (`y² = x³ + 5` over F_n) Hal-384 and
+the partner of Finney-512 (`y² = x³ + 7` over F_n) Hal-512, so each pair is the
+surname and first name of Hal Finney. RPOW and a plain "partner" were the
+alternatives. No search for other uses of the name Hal was done. Only the
+Finney curves are implemented.
+Pages: concepts/two-cycle, curves/secp384k1, curves/secp512k1-candidate.
