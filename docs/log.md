@@ -292,3 +292,10 @@ surname and first name of Hal Finney. RPOW and a plain "partner" were the
 alternatives. No search for other uses of the name Hal was done. Only the
 Finney curves are implemented.
 Pages: concepts/two-cycle, curves/secp384k1, curves/secp512k1-candidate.
+
+## [2026-12-06] fix | Open questions: x86 SIMD wording
+
+The SIMD entry on the open questions page said the experiments ran on arm64
+only. The AVX2 lookup also ran, on an Intel i9-13900K. Only the AVX-512
+lookup and IFMA multiplication are untried.
+Pages: open-questions.

@@ -1,7 +1,7 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-05
+updated: 2026-12-06
 sources: [lean-goose/K384Goose/Proof/FoldCarry.lean, lean/K384/Limbs/Scalar.lean, limbmodel/limbmodel.go, docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-06-second-review.md, verify.gp, lean/K384/Main.lean]
 ---
 
@@ -77,8 +77,11 @@ is argued from operation counts and not measured. A C port would likely
 want the lazy layout and would need its magnitude bounds derived. See
 [field arithmetic](implementation/field-arithmetic.md).
 
-**SIMD on x86-64.** The [SIMD](implementation/simd.md) experiments ran on
-arm64 only. AVX-512 IFMA might change the answer for field multiplication.
+**SIMD on x86-64.** The [SIMD](implementation/simd.md) field-multiplication
+experiments ran on arm64 only. The AVX2 table lookup in the 512-bit package
+ran on an Intel i9-13900K and is faster than the portable one. The AVX-512
+lookup has never run, and AVX-512 IFMA might change the answer for field
+multiplication.
 
 **Benchmarks on a quiet machine.** The published numbers were taken with
 other jobs running. See [benchmarks](implementation/benchmarks.md).
