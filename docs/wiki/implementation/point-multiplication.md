@@ -1,7 +1,7 @@
 ---
 title: Group operations and point multiplication
 type: implementation
-updated: 2026-12-06
+updated: 2026-12-07
 sources: [group.go, ecmult.go, secp384k1_test.go, docs/raw/2026-12-05-implementation-review.md]
 ---
 
@@ -72,9 +72,13 @@ curve, not the isomorphic one. `addAffineScaled` adds one of those to the
 accumulator by folding the shared z into the formula, at the cost of one
 extra multiplication. This is libsecp256k1's `gej_add_zinv_var`.
 
-The construction assumes `P` is on the curve. Every table step is then a
+The construction relies on `P` lying on the curve. Every table step is then a
 generic addition, because `(2i−1)P` and `2P` can only coincide if `P` has
-small order, and the group has prime order.
+small order, and the group has prime order. `DoubleScalarMult` checks
+`P.IsOnCurve` up front and returns the point at infinity when `P` is nil or
+off the curve, and `oddMultiplesGlobalZ` also rejects any degenerate table
+step. `JacobianPoint.Affine` treats a zero z-coordinate as the point at
+infinity.
 
 ## ScalarMult and ScalarBaseMult
 

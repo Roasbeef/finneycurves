@@ -85,9 +85,10 @@ func (p *JacobianPoint) SetAffine(a *AffinePoint) *JacobianPoint {
 }
 
 // Affine converts p to affine coordinates with one field inversion. The
-// inversion is variable time, so p must not depend on a secret.
+// inversion is variable time, so p must not depend on a secret. A point with a
+// zero z-coordinate is treated as the point at infinity.
 func (p *JacobianPoint) Affine() AffinePoint {
-	if p.Infinity {
+	if p.Infinity || p.Z.IsZero() {
 		return AffinePoint{Infinity: true}
 	}
 
