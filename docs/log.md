@@ -312,3 +312,16 @@ and the regenerated translation, which is identical to the old one apart from
 the name, and `FoldCarry.lean` refers to the new namespace. Raw benchmark
 files under `docs/raw/` still show the old import path, as they should.
 Pages: verification/goose-link.
+
+## [2026-12-07] change | Reject off-curve points in variable-base multiplication
+
+`DoubleScalarMult`, `ScalarMult` and `scalarMultPlain` in both `secp384k1` and
+`secp512k1` now validate `P.IsOnCurve` when a variable-point scalar is
+supplied and return the point at infinity for nil or off-curve inputs.
+`oddMultiplesGlobalZ` also aborts if a doubling or table step hits infinity or
+a zero z-ratio, and `JacobianPoint.Affine` maps `Z = 0` to infinity so
+small-torsion twist points and zero-value points cannot produce an invalid
+finite `(0, 0)` affine point. Added `TestOffCurvePoints` covering zero-value
+points, `y = 0` inputs, the order-3 quadratic-twist point, and small-order
+sextic-twist points.
+Pages: implementation/point-multiplication.

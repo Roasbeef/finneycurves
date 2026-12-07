@@ -530,3 +530,141 @@ func TestEndomorphism(t *testing.T) {
 		t.Fatal("lambda*G != (beta*Gx, Gy)")
 	}
 }
+
+// TestOffCurvePoints checks that zero-value points and small-order points on
+// the twists of y^2 = x^3 + 7 are rejected cleanly instead of corrupting the
+// shared-z multiplication table.
+func TestOffCurvePoints(t *testing.T) {
+	var zeroJac JacobianPoint
+	if aff := zeroJac.Affine(); !aff.Infinity {
+		t.Fatal("zero-value JacobianPoint did not convert to infinity")
+	}
+
+	var tbl [tableSizeP]AffinePoint
+	inf := AffinePoint{Infinity: true}
+	if _, ok := oddMultiplesGlobalZ(&inf, &tbl); ok {
+		t.Fatal("oddMultiplesGlobalZ accepted infinity")
+	}
+
+	// Order-3 inflection point (0, sqrt(-7)) on the quadratic twist
+	// y^2 = x^3 - 7.
+	var negB, y3 FieldVal
+	negB.SetInt(curveB)
+	negB.Negate(&negB)
+	if _, ok := y3.Sqrt(&negB); !ok {
+		t.Fatal("-curveB is not a square modulo p")
+	}
+	t3 := AffinePoint{Y: y3}
+
+	var oneField FieldVal
+	oneField.SetInt(1)
+	badPoints := []AffinePoint{
+		{},
+		{X: generatorX},
+		{Y: oneField},
+		t3,
+	}
+
+	// Pull small-torsion points from the six j = 0 twists whose odd order
+	// divides a table multiple (3, 5, 7, 11, 13). On Finney-384 the sextic
+	// twist y^2 = x^3 + 2 has a factor of 7, which hits infinity partway
+	// through the table while leaving 15*P finite.
+	orders, err := curvesearch.SixOrders(bigP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found7 := false
+	for _, ord := range orders {
+		if ord.Cmp(bigN) == 0 {
+			continue
+		}
+		for _, q := range []int64{3, 5, 7, 11, 13} {
+			qb := big.NewInt(q)
+			if new(big.Int).Mod(ord, qb).Sign() != 0 {
+				continue
+			}
+			cof := new(big.Int).Quo(ord, qb)
+			for b := int64(1); b < 50; b++ {
+				if b == curveB {
+					continue
+				}
+				tw := &curvesearch.Curve{P: bigP, B: big.NewInt(b)}
+				pt, ok := tw.Lift(big.NewInt(1))
+				if !ok {
+					pt, ok = tw.Lift(big.NewInt(2))
+				}
+				if !ok || !tw.Mul(ord, pt).IsInfinity() {
+					continue
+				}
+				tq := tw.Mul(cof, pt)
+				if tq.IsInfinity() || !tw.Mul(qb, tq).IsInfinity() {
+					continue
+				}
+				tx, ty := tw.Affine(tq)
+				badPoints = append(badPoints, AffinePoint{
+					X: FieldVal{bigToLimbs(tx)},
+					Y: FieldVal{bigToLimbs(ty)},
+				})
+				if q == 7 {
+					found7 = true
+				}
+				break
+			}
+		}
+	}
+	if !found7 {
+		t.Fatal("did not construct an order-7 sextic-twist point")
+	}
+
+	var bOne Scalar
+	bOne.SetInt(1)
+	for _, kv := range []uint64{0, 1, 3, 7, 11, 15} {
+		var k Scalar
+		k.SetInt(kv)
+
+		if r := ScalarMult(&k, nil); !r.Infinity {
+			t.Fatalf("ScalarMult(%d, nil) was not infinity", kv)
+		}
+		if r := scalarMultPlain(&k, nil); !r.Infinity {
+			t.Fatalf("scalarMultPlain(%d, nil) was not infinity", kv)
+		}
+		if r := DoubleScalarMult(&k, nil, &bOne); !r.Infinity {
+			t.Fatalf("DoubleScalarMult(%d, nil, 1) was not infinity", kv)
+		}
+
+		for i := range badPoints {
+			p := &badPoints[i]
+			if p.IsOnCurve() {
+				t.Fatalf("off-curve test point %d passed IsOnCurve", i)
+			}
+			if _, ok := oddMultiplesGlobalZ(p, &tbl); ok {
+				t.Fatalf("oddMultiplesGlobalZ accepted point %d", i)
+			}
+			if r := ScalarMult(&k, p); !r.Infinity || !r.Affine().Infinity {
+				t.Fatalf("ScalarMult(%d, bad[%d]) did not return infinity", kv, i)
+			}
+			if r := scalarMultPlain(&k, p); !r.Infinity || !r.Affine().Infinity {
+				t.Fatalf("scalarMultPlain(%d, bad[%d]) did not return infinity", kv, i)
+			}
+			if r := DoubleScalarMult(&k, p, &bOne); !r.Infinity || !r.Affine().Infinity {
+				t.Fatalf("DoubleScalarMult(%d, bad[%d], 1) did not return infinity", kv, i)
+			}
+		}
+	}
+
+	// Valid infinity and nil-a generator paths must keep their group-law
+	// semantics.
+	g := Generator()
+	r := DoubleScalarMult(&bOne, &inf, &bOne)
+	if aff := r.Affine(); !aff.Equal(&g) {
+		t.Fatal("1*O + 1*G != G")
+	}
+	r = DoubleScalarMult(nil, nil, &bOne)
+	if aff := r.Affine(); !aff.Equal(&g) {
+		t.Fatal("DoubleScalarMult(nil, nil, 1) != G")
+	}
+	r = DoubleScalarMult(nil, &AffinePoint{}, &bOne)
+	if aff := r.Affine(); !aff.Equal(&g) {
+		t.Fatal("DoubleScalarMult(nil, zero, 1) != G")
+	}
+}

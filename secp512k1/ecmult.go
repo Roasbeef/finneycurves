@@ -265,8 +265,10 @@ func ScalarBaseMult(k *Scalar) JacobianPoint {
 const tableSizeP = 1 << (windowP - 2)
 
 // oddMultiplesGlobalZ fills tbl with P, 3P, ..., 15P without a field
-// inversion and returns the z-coordinate all entries share. This is the
-// effective-affine technique from libsecp256k1.
+// inversion and returns the z-coordinate all entries share. It reports false
+// when P is at infinity or a table step degenerates, which cannot happen for a
+// finite point on the prime-order curve. This is the effective-affine
+// technique from libsecp256k1.
 //
 // Let d = 2P with z-coordinate dz. The map (x, y) -> (x*dz^2, y*dz^3) carries
 // the curve to an isomorphic one y^2 = x^3 + 7*dz^6 on which d is affine. The
@@ -278,11 +280,18 @@ const tableSizeP = 1 << (windowP - 2)
 // be used as affine points, and the single correction is to multiply the
 // final result's z-coordinate by the value returned here.
 func oddMultiplesGlobalZ(p *AffinePoint,
-	tbl *[tableSizeP]AffinePoint) FieldVal {
+	tbl *[tableSizeP]AffinePoint) (FieldVal, bool) {
+
+	if p == nil || p.Infinity {
+		return FieldVal{}, false
+	}
 
 	var d JacobianPoint
 	d.SetAffine(p)
 	d.Double(&d)
+	if d.Infinity || d.Z.IsZero() {
+		return FieldVal{}, false
+	}
 
 	var dz2, dz3 FieldVal
 	dz2.Square(&d.Z)
@@ -296,9 +305,13 @@ func oddMultiplesGlobalZ(p *AffinePoint,
 	jac[0].Z.SetInt(1)
 
 	// (2i-1)P and 2P differ by a nonzero multiple of P below the group
-	// order, so every addition takes the generic path and sets zr.
+	// order, so for a valid curve point every addition takes the generic
+	// path and sets zr.
 	for i := 1; i < tableSizeP; i++ {
 		jac[i].addAffineZR(&jac[i-1], &da, &zr[i])
+		if jac[i].Infinity || zr[i].IsZero() {
+			return FieldVal{}, false
+		}
 	}
 
 	// zs runs through z_last/z_i from the top of the table down.
@@ -318,8 +331,11 @@ func oddMultiplesGlobalZ(p *AffinePoint,
 
 	var globalZ FieldVal
 	globalZ.Mul(&jac[last].Z, &d.Z)
+	if globalZ.IsZero() {
+		return FieldVal{}, false
+	}
 
-	return globalZ
+	return globalZ, true
 }
 
 // stream is one scalar-point pair of an interleaved multiplication.
@@ -360,14 +376,18 @@ func (s *stream) add(acc *JacobianPoint, bit int, globalZ *FieldVal) {
 }
 
 // DoubleScalarMult returns a*P + b*G in variable time. This is the operation
-// at the centre of ECDSA and Schnorr verification. P must be on the curve:
-// the table construction relies on the group having prime order.
+// at the centre of ECDSA and Schnorr verification. When a is non-nil and P is
+// nil or not on the curve, it returns the point at infinity.
 //
 // Each scalar is split with the endomorphism into two halves of about 256
 // bits, giving four streams: P, lambda*P, G and lambda*G. The streams share
 // one run of about 257 doublings, and each contributes a table addition
 // wherever its wNAF digit is nonzero. Either a or b may be nil.
 func DoubleScalarMult(a *Scalar, p *AffinePoint, b *Scalar) JacobianPoint {
+	if a != nil && (p == nil || !p.IsOnCurve()) {
+		return JacobianPoint{Infinity: true}
+	}
+
 	// The streams are indexed directly, not through a slice of the array.
 	// Storing the table slices through a slice makes the compiler move
 	// both tables to the heap.
@@ -384,7 +404,11 @@ func DoubleScalarMult(a *Scalar, p *AffinePoint, b *Scalar) JacobianPoint {
 
 		// The table for lambda*P reuses the y-coordinates of the table
 		// for P and scales each x-coordinate by beta.
-		globalZ = oddMultiplesGlobalZ(p, &tbl)
+		var ok bool
+		globalZ, ok = oddMultiplesGlobalZ(p, &tbl)
+		if !ok {
+			return JacobianPoint{Infinity: true}
+		}
 		for i := range tbl {
 			lam[i].X.Mul(&tbl[i].X, &endoBeta)
 			lam[i].Y = tbl[i].Y
@@ -429,7 +453,8 @@ func DoubleScalarMult(a *Scalar, p *AffinePoint, b *Scalar) JacobianPoint {
 	return acc
 }
 
-// ScalarMult returns k*P in variable time, using the endomorphism split.
+// ScalarMult returns k*P in variable time, using the endomorphism split. It
+// returns the point at infinity when P is nil or not on the curve.
 func ScalarMult(k *Scalar, p *AffinePoint) JacobianPoint {
 	return DoubleScalarMult(k, p, nil)
 }
@@ -437,12 +462,15 @@ func ScalarMult(k *Scalar, p *AffinePoint) JacobianPoint {
 // scalarMultPlain returns k*P with a single width-5 wNAF over the full
 // scalar and no endomorphism. It exists to measure what the split buys.
 func scalarMultPlain(k *Scalar, p *AffinePoint) JacobianPoint {
-	if p.Infinity {
+	if k == nil || p == nil || p.Infinity || !p.IsOnCurve() {
 		return JacobianPoint{Infinity: true}
 	}
 
 	var tbl [tableSizeP]AffinePoint
-	globalZ := oddMultiplesGlobalZ(p, &tbl)
+	globalZ, ok := oddMultiplesGlobalZ(p, &tbl)
+	if !ok {
+		return JacobianPoint{Infinity: true}
+	}
 
 	s := stream{table: tbl[:]}
 	s.len = wnaf(&s.naf, k, windowP)
