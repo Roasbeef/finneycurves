@@ -91,15 +91,18 @@ other jobs running. See [benchmarks](implementation/benchmarks.md).
 **Should the rule look at all five wrong twists?** The rule asks for a
 quadratic twist of 3 times a prime and ignores the cubic and sextic twists,
 which is where an unchecked `(x, y)` usually lands. Against that attack
-Finney-384 is estimated at 2^41.7 and Finney-512 at 2^127.1, the second by
+Finney-384 is estimated at 2^41.6 and Finney-512 at 2^118.6, the second by
 luck and only as far as ECM could see
-([the other four twists](concepts/twist-security.md#the-other-four-twists)).
-A reader of the write-up argues the quadratic-twist requirement is out of
-line with "secp256k1 but bigger", costs a lot of field choice, and buys
-little without an x-only ladder. Undecided: keep the rule and state plainly
-what it doesn't cover, drop the twist requirement, or score all five twists
-and accept a threshold. The composites C280, C492 and C494 are also not
-fully factored.
+([the six twists](concepts/six-twists.md)). Scoring the scans turned up
+fully factored curves that do much better, `c = 326,392,185` with `b = 7` at
+384 bits (2^115.9) and `c = 462,796,353` with `b = 3` at 512 bits (2^187.9),
+but neither is the first hit of any stated rule. Undecided: keep the rule
+and state plainly what it doesn't cover, drop the twist requirement, or
+write a rule over all five twists. Such a rule needs a threshold and a fixed
+factoring effort, or a demand that every cofactor be prime, which no row up
+to `c = 10⁹` meets. The composites C280, C492 and C494 of the main curves
+are also not factored, and the forced factors 3, 3, 4, 12 are argued, not
+proven.
 
 **Outside review.** The arithmetic is checked. The curve has had no
 cryptographic assessment by anyone outside the project. CM discriminant −3
