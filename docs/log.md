@@ -312,3 +312,19 @@ and the regenerated translation, which is identical to the old one apart from
 the name, and `FoldCarry.lean` refers to the new namespace. Raw benchmark
 files under `docs/raw/` still show the old import path, as they should.
 Pages: verification/goose-link.
+
+## [2026-12-17] query | The cubic and sextic twists and invalid-curve attacks
+
+A reader of the write-up pointed out that a `j = 0` curve has six twists, that
+an unchecked `(x, y)` can land on any of them, and that bk511 falls to an
+invalid-curve attack in about 2^48 operations. Computed the six orders for
+Finney-384, Finney-512, secp256k1, bk383 and bk511 with PARI/GP 2.15.4 and
+factored them with trial division and GMP-ECM (up to 450 curves at
+`B1 = 250000`). The bk511 figure reproduces at 2^48.1. Finney-384 comes out at
+2^41.7 and Finney-512 at 2^127.1, the latter resting on two unfactored
+composites. Scripts and output are in `docs/raw/2026-12-17-six-twists*`. The
+twist page previously said single-coordinate ECDH lands on the quadratic
+twist, which only holds for an x-only ladder, and that is corrected. The
+reader's message itself is not in `docs/raw/`. `go test ./...` and
+`k384 verify` were not re-run, since no code or constant changed.
+Pages: concepts/twist-security, open-questions, index.
