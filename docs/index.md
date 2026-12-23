@@ -15,13 +15,15 @@ of changes is in [log.md](log.md).
 - [Smallest-c curve](wiki/curves/smallest-c.md): `p = 2³⁸⁴ − 464,289`, twist 9 × P381. The original preferred candidate.
 - [Twist-optimal curve with b = 11](wiki/curves/twist-optimal-b11.md): `p = 2³⁸⁴ − 3,474,933`. First twist-optimal curve when `b` is free.
 - [Lean-certified curve](wiki/curves/lean-certified.md): `p = 2³⁸⁴ − 2¹⁹² − 7,036,553`. The only one with a full machine-checked group order.
+- [Lead from the six-twist scoring](wiki/curves/invalid-point-lead.md): `p = 2³⁸⁴ − 326,392,185`, `b = 7`, twist 9 × P381. Best fully factored row against unchecked points. Not a candidate.
 - [512-bit candidate](wiki/curves/secp512k1-candidate.md): `p = 2⁵¹² − 314,258,493`, twist 3 × P511. First hit of the main rule at 512 bits. Nicknamed Finney-512. Parameters proven in Lean, implemented in `secp512k1/`.
 
 ## Concepts
 
 - [Selection rules](wiki/concepts/selection-rules.md): the candidate rules and the first hit of each.
 - [Group orders from complex multiplication](wiki/concepts/cm-order-computation.md): how the search gets group orders without counting points.
-- [Twist security and the cofactor floor of 3](wiki/concepts/twist-security.md): why the twist matters and why 3 × prime is the best possible.
+- [Twist security and the cofactor floor of 3](wiki/concepts/twist-security.md): why the quadratic twist matters and why 3 × prime is the best possible.
+- [The six twists and invalid-curve attacks](wiki/concepts/six-twists.md): the cubic and sextic twists the rule ignores, the attack cost for each curve, and every scanned row scored against it.
 - [The GLV endomorphism](wiki/concepts/glv-endomorphism.md): the map, the split, its bound, and why every candidate has it.
 - [Which libsecp256k1 techniques carry over](wiki/concepts/libsecp256k1-techniques.md): each technique, the property it needs, and whether it's implemented.
 - [2-cycle partner curves](wiki/concepts/two-cycle.md): the secq-style partner of each candidate. Nicknamed Hal-384 and Hal-512.

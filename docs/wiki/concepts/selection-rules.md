@@ -1,7 +1,7 @@
 ---
 title: Selection rules
 type: concept
-updated: 2026-12-05
+updated: 2026-12-17
 sources: [docs/raw/data, cmd/k384/main.go, docs/raw/2026-12-04-k384-writeup.md]
 ---
 
@@ -33,6 +33,10 @@ place: "at most 9" becomes "exactly 3", and 3 isn't a choice, it's the
 instead of one exponentiation, the same trade secp224k1 made, and x-only
 keys get clumsier. `c = 170,937` has twist cofactor 507, and `c = 308,133`
 has twist 3 times a composite.
+
+None of these rules looks at the cubic and sextic twists. How each first
+hit, and every other scanned row, fares against an unchecked point is on
+[the six twists page](six-twists.md).
 
 ## Things that don't distinguish candidates
 

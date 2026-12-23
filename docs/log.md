@@ -312,3 +312,44 @@ and the regenerated translation, which is identical to the old one apart from
 the name, and `FoldCarry.lean` refers to the new namespace. Raw benchmark
 files under `docs/raw/` still show the old import path, as they should.
 Pages: verification/goose-link.
+
+## [2026-12-17] query | The cubic and sextic twists and invalid-curve attacks
+
+A reader of the write-up pointed out that a `j = 0` curve has six twists, that
+an unchecked `(x, y)` can land on any of them, and that bk511 falls to an
+invalid-curve attack in about 2^48 operations. Computed the six orders for
+Finney-384, Finney-512, secp256k1, bk383 and bk511 with PARI/GP 2.15.4 and
+factored them with trial division and GMP-ECM (up to 450 curves at
+`B1 = 250000`). The bk511 figure reproduces at 2^48.1. Finney-384 comes out at
+2^41.7 and Finney-512 at 2^127.1, the latter resting on two unfactored
+composites. Scripts and output are in `docs/raw/2026-12-17-six-twists*`. The
+twist page previously said single-coordinate ECDH lands on the quadratic
+twist, which only holds for an x-only ladder, and that is corrected. The
+reader's message itself is not in `docs/raw/`. `go test ./...` and
+`k384 verify` were not re-run, since no code or constant changed.
+Pages: concepts/twist-security, open-questions, index.
+
+## [2026-12-17] query | Scoring every scanned curve on all six twists
+
+Scored the 17,493 prime-order rows with `n < p` in the 384-bit and 512-bit
+scans on their five wrong twists: factors below 2^20 and primality of the
+rest for all of them, then ECM on the 123 best rows and rule first hits. No
+row has a prime rest on all five. Among fully factored rows the best are
+`c = 326,392,185` (`b = 7`, 384 bits, 2^115.9) and `c = 462,796,353`
+(`b = 3`, 512 bits, 2^187.9), with large factors proven prime by PARI/GP
+`isprime`. Neither is adopted or the first hit of a rule. The cost model now
+counts prime powers, which moves Finney-384 to 2^41.6, Finney-512 to 2^118.6
+and bk383 to 2^69.5. The lighter ECM pass of the scan misses factors the
+deeper one found, so rows with unfactored composites are not ranked. Moved
+the material from the twist page to its own page. `go test ./...` and
+`k384 verify` were not re-run, since no code or constant changed.
+Pages: concepts/six-twists (new), concepts/twist-security,
+concepts/selection-rules, sources/search-data, open-questions, index.
+
+## [2026-12-23] change | Curve page for the six-twist lead
+
+Added a page for `c = 326,392,185` with the output of
+`go run ./cmd/k384 params -c 326392185 -b 7`, stating that it is a lead and
+not a candidate, and that its advantage only applies to unchecked points.
+Nothing else was run.
+Pages: curves/invalid-point-lead (new), concepts/six-twists, index.

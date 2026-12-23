@@ -1,8 +1,8 @@
 ---
 title: Twist security and the cofactor floor of 3
 type: concept
-updated: 2026-12-05
-sources: [docs/raw/data/p384-c-upto-1e8.tsv, docs/raw/2026-12-05-implementation-review.md]
+updated: 2026-12-17
+sources: [docs/raw/data/p384-c-upto-1e8.tsv, docs/raw/2026-12-05-implementation-review.md, docs/raw/2026-12-17-six-twists.out, docs/raw/2026-12-17-six-twists-orders.gp]
 ---
 
 # Twist security and the cofactor floor of 3
@@ -19,6 +19,13 @@ A BIP340-style verifier already checks that the x-coordinate lifts, so
 signatures aren't affected. Single-coordinate ECDH is where this bites. A
 twist whose order is a small cofactor times a large prime leaves the attacker
 almost nothing.
+
+That argument needs a qualifier. A bad x-coordinate lands on the quadratic
+twist only when the scalar multiplication is an x-only ladder, and curves of
+this shape have no efficient one. Code that decompresses `x` to `(x, y)` and
+skips the check, or that accepts an unchecked `(x, y)`, can end up on any of
+[the other four twists](six-twists.md) as well. The quadratic twist
+is one wrong curve out of five.
 
 ## The floor
 
@@ -64,6 +71,13 @@ The secp256k1 row comes from `go run ./cmd/k384 params -k 256 -m 32 -c 977`.
 Going from a cofactor of 9 to 3 is worth about one bit, so the practical gap
 between the first three rows is nil. The point of insisting on 3 is that it
 makes the [selection rule](selection-rules.md) free of a cutoff.
+
+## The other four twists
+
+A `j = 0` curve has six twists, and the rule constrains only this one. The
+cubic and sextic twists, the invalid-curve attack they allow, and how every
+scanned curve scores against it are on
+[the six twists page](six-twists.md).
 
 ## A note on the data columns
 

@@ -1,7 +1,7 @@
 ---
 title: "Source: search output"
 type: source
-updated: 2026-12-05
+updated: 2026-12-17
 sources: [docs/raw/data, cmd/k384/main.go]
 ---
 
@@ -20,6 +20,15 @@ per prime-order curve found. It was produced on 2026-12-05.
 | `p512-c-upto-1e9-pmod4-3.tsv` | `p = 2⁵¹² − c`, `p ≡ 3 (mod 4)` only, `c` up to 10⁹ | 12,103 |
 | `p384-m32-upto-1e6.tsv` | `p = 2³⁸⁴ − 2³² − c`, `c` up to 10⁶ | 41 |
 | `secg-k{160,192,224,256}-m32-upto-30000.tsv` | `p = 2ᵏ − 2³² − c`, `c` up to 30,000 | 7, 6, 4, 5 |
+
+Two files were added on 2026-12-17 by a different tool, PARI/GP and GMP-ECM
+scripts kept in `docs/raw/2026-12-17-six-twists-scan-*`. `six-twists-tier1.tsv`
+has one row for each of the 17,493 rows above with `n<p` true in the first,
+second and fourth files, and gives, for each of the five wrong twists, its
+factors below 2²⁰, the bit length of the rest and whether the rest is prime.
+`six-twists-scored.tsv` has the 123 rows that went through ECM, with an
+estimated invalid-curve cost. Both are described on
+[the six twists page](../concepts/six-twists.md).
 
 ## Columns
 
