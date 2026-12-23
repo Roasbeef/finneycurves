@@ -345,3 +345,11 @@ the material from the twist page to its own page. `go test ./...` and
 `k384 verify` were not re-run, since no code or constant changed.
 Pages: concepts/six-twists (new), concepts/twist-security,
 concepts/selection-rules, sources/search-data, open-questions, index.
+
+## [2026-12-23] change | Curve page for the six-twist lead
+
+Added a page for `c = 326,392,185` with the output of
+`go run ./cmd/k384 params -c 326392185 -b 7`, stating that it is a lead and
+not a candidate, and that its advantage only applies to unchecked points.
+Nothing else was run.
+Pages: curves/invalid-point-lead (new), concepts/six-twists, index.

@@ -1,7 +1,7 @@
 ---
 title: The six twists and invalid-curve attacks
 type: concept
-updated: 2026-12-17
+updated: 2026-12-23
 sources: [docs/raw/2026-12-17-six-twists.out, docs/raw/2026-12-17-six-twists-scan.out, docs/raw/data/six-twists-tier1.tsv, docs/raw/data/six-twists-scored.tsv, docs/raw/2026-12-17-six-twists-orders.gp, docs/raw/2026-12-17-six-twists-scan-cost.py]
 ---
 
@@ -123,7 +123,7 @@ at 512. The full list is in `docs/raw/data/six-twists-scored.tsv`. The best:
 
 The two rows worth a second look are the first and the fifth.
 
-`c = 326,392,185` is a 384-bit `b = 7` curve with `p ≡ 3 (mod 4)` and a
+`c = 326,392,185` ([parameters](../curves/invalid-point-lead.md)) is a 384-bit `b = 7` curve with `p ≡ 3 (mod 4)` and a
 quadratic twist of 9 times a prime, so it meets the
 [original rule](selection-rules.md) but not the main one. Its other twists
 are `2² · 3 · 5² · 7³ · 19 · 44449 · P348`, `2² · 43 · 2851 · P366`,
