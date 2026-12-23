@@ -88,6 +88,19 @@ other jobs running. See [benchmarks](implementation/benchmarks.md).
 
 ## Questions about the curve
 
+**Should the rule look at all five wrong twists?** The rule asks for a
+quadratic twist of 3 times a prime and ignores the cubic and sextic twists,
+which is where an unchecked `(x, y)` usually lands. Against that attack
+Finney-384 is estimated at 2^41.7 and Finney-512 at 2^127.1, the second by
+luck and only as far as ECM could see
+([the other four twists](concepts/twist-security.md#the-other-four-twists)).
+A reader of the write-up argues the quadratic-twist requirement is out of
+line with "secp256k1 but bigger", costs a lot of field choice, and buys
+little without an x-only ladder. Undecided: keep the rule and state plainly
+what it doesn't cover, drop the twist requirement, or score all five twists
+and accept a threshold. The composites C280, C492 and C494 are also not
+fully factored.
+
 **Outside review.** The arithmetic is checked. The curve has had no
 cryptographic assessment by anyone outside the project. CM discriminant −3
 is the same structural property secp256k1 has, with the same known

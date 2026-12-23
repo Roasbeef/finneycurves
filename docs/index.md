@@ -21,7 +21,7 @@ of changes is in [log.md](log.md).
 
 - [Selection rules](wiki/concepts/selection-rules.md): the candidate rules and the first hit of each.
 - [Group orders from complex multiplication](wiki/concepts/cm-order-computation.md): how the search gets group orders without counting points.
-- [Twist security and the cofactor floor of 3](wiki/concepts/twist-security.md): why the twist matters and why 3 × prime is the best possible.
+- [Twist security and the cofactor floor of 3](wiki/concepts/twist-security.md): why the quadratic twist matters, why 3 × prime is the best possible, and the four other twists the rule ignores.
 - [The GLV endomorphism](wiki/concepts/glv-endomorphism.md): the map, the split, its bound, and why every candidate has it.
 - [Which libsecp256k1 techniques carry over](wiki/concepts/libsecp256k1-techniques.md): each technique, the property it needs, and whether it's implemented.
 - [2-cycle partner curves](wiki/concepts/two-cycle.md): the secq-style partner of each candidate. Nicknamed Hal-384 and Hal-512.
